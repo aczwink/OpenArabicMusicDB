@@ -4,10 +4,16 @@
     "description": "JSON Schema for melody entry definitions",
     "oneOf": [
         {
+            "$ref": "./alternative.json"
+        },
+        {
             "$ref": "./lilypond.json"
         },
         {
             "$ref": "./maqam.json"
+        },
+        {
+            "$ref": "./pickup.json"
         },
         {
             "$ref": "./repeat.json"

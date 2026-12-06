@@ -20,10 +20,5 @@ import { Fraction } from "@aczwink/acts-util-core";
 
 export function CreateRests(duration: Fraction)
 {
-    switch(duration.den)
-    {
-        case 1:
-            return "r1*" + duration.num;
-    }
-    throw new Error("NOT IMPLEMENTED; " + duration.ToString());
+    return "r" + duration.den + "*" + duration.num;
 }

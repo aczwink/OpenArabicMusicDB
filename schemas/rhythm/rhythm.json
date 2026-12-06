@@ -2,12 +2,15 @@
     "$schema": "https://json-schema.org/draft-07/schema#",
     "title": "Rhythm definition",
     "description": "JSON Schema for rhythm definitions",
-    "oneOf": [
-        {
-            "$ref": "./note.json"
-        },
-        {
-            "$ref": "./seperation.json"
-        }
-    ]
+    "type": "array",
+    "items": {
+        "oneOf": [
+            {
+                "$ref": "./note.json"
+            },
+            {
+                "$ref": "./seperation.json"
+            }
+        ]
+    }
 }

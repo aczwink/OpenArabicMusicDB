@@ -15,8 +15,13 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-
+import { ReadObjectFile } from "@aczwink/acts-util-node";
 import { OAMDB_SheetMusic_Document, OAMDB_SheetMusic_Event, OAMDB_SheetMusic_EventType, OAMDB_SheetMusic_LayoutInfo, OAMDB_SheetMusic_Section } from "@aczwink/openarabicmusicdb-domain";
+
+interface AlternativeDefinition
+{
+    alternative: { events: EventDefinition[]; }[];
+}
 
 interface LilypondDefinition
 {
@@ -30,6 +35,11 @@ interface MaqamDefinition
     pitch: string;
 }
 
+interface PickupDefinition
+{
+    pickup: EventDefinition[];
+}
+
 interface RelativePitchDefinition
 {
     relativePitch: string;
@@ -37,7 +47,7 @@ interface RelativePitchDefinition
 
 interface RepeatDefinition
 {
-    repeat: EventDefinition | EventDefinition[];
+    repeat: EventDefinition[];
 }
 
 interface RhythmDefinition
@@ -56,17 +66,17 @@ interface TimeSignatureDefinition
     timeSignature: string;
 }
 
-type EventDefinition = LilypondDefinition | MaqamDefinition | RelativePitchDefinition | RepeatDefinition | RhythmDefinition | TempoDefinition | TimeSignatureDefinition;
+type EventDefinition = AlternativeDefinition | LilypondDefinition | MaqamDefinition | PickupDefinition | RelativePitchDefinition | RepeatDefinition | RhythmDefinition | TempoDefinition | TimeSignatureDefinition;
 
 interface SectionDefinition
 {
-    chordLanguage?: "english" | "italian";
+    chordLanguage?: "lilypond-english" | "lilypond-italian";
     events: EventDefinition[];
-    melodyLanguage: "english" | "italian";
+    melodyLanguage: "lilypond-english" | "lilypond-italian";
     name: string;
 }
 
-interface MusicDefiniton
+interface PerformanceDefiniton
 {
     layout: OAMDB_SheetMusic_LayoutInfo;
     sections: SectionDefinition[];
@@ -75,11 +85,19 @@ interface MusicDefiniton
 
 function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
 {
-    if("notes" in def)
+    if("alternative" in def)
+    {
+        //TODO: implement me
+        return {
+            type: OAMDB_SheetMusic_EventType.LilyPondMusic,
+            notes: "do"
+        };
+    }
+    else if("notes" in def)
     {
         return {
             type: OAMDB_SheetMusic_EventType.LilyPondMusic,
-            chords: def.chords,
+            chords: def.chords as any,
             notes: def.notes
         };
     }
@@ -89,6 +107,14 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
             type: OAMDB_SheetMusic_EventType.UpdateMaqam,
             maqamId: def.maqam,
             octavePitch: def.pitch
+        };
+    }
+    else if("pickup" in def)
+    {
+        //TODO: implement me
+        return {
+            type: OAMDB_SheetMusic_EventType.LilyPondMusic,
+            notes: "do"
         };
     }
     else if("relativePitch" in def)
@@ -102,7 +128,7 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
     {
         return {
             type: OAMDB_SheetMusic_EventType.Repeat,
-            music: Array.isArray(def.repeat) ? def.repeat.map(ParseEventDefinition) : [ParseEventDefinition(def.repeat)]
+            music: def.repeat.map(ParseEventDefinition)
         };
     }
     else if("rhythm" in def)
@@ -125,8 +151,8 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
         const parts = def.timeSignature.split("/").map(x => parseInt(x));
         return {
             type: OAMDB_SheetMusic_EventType.UpdateTimeSignature,
-            denominator: parts[1],
-            numerator: parts[0]
+            denominator: parts[1]!,
+            numerator: parts[0]!
         };
     }
 }
@@ -135,15 +161,14 @@ function ParseSection(def: SectionDefinition): OAMDB_SheetMusic_Section
 {
     return {
         events: def.events.map(ParseEventDefinition),
-        melodyLanguage: def.melodyLanguage,
-        chordLanguage: def.chordLanguage,
+        melodyLanguage: def.melodyLanguage === "lilypond-english" ? "english" : "italian",
+        chordLanguage: def.chordLanguage === "lilypond-english" ? "english" : "italian",
     };
 }
 
-export function ParseMusic(def?: MusicDefiniton): OAMDB_SheetMusic_Document | undefined
+export async function LoadOAMDBPerformance(filePath: string): Promise<OAMDB_SheetMusic_Document>
 {
-    if(def === undefined)
-        return undefined;
+    const def = await ReadObjectFile<PerformanceDefiniton>(filePath);
 
     return {
         layout: def.layout,

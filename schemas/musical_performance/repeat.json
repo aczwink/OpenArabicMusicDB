@@ -6,17 +6,10 @@
     "additionalProperties": false,
     "properties": {
         "repeat": {
-            "oneOf": [
-                {
-                    "$ref": "./event.json"
-                },
-                {
-                    "type": "array",
-                    "items": {
-                        "$ref": "./event.json"
-                    }
-                }
-            ]
+            "type": "array",
+            "items": {
+                "$ref": "./event.json"
+            }
         }
     },
     "required": ["repeat"]

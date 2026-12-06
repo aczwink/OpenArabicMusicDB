@@ -2,6 +2,7 @@
     "yaml.schemas": {
         "./schemas/OpenArabicMusicDB_Person.json": "/data/persons/**/*.yml",
         "./schemas/OpenArabicMusicDB_Piece.json": "/data/musical_pieces/**/*.yml",
+        "./schemas/musical_performance/main.json": "/data/musical_pieces/**/*.yaml",
         "./schemas/rhythm.json": "/data/rhythms/**/*.yml"
     }
 }

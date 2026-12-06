@@ -31,6 +31,9 @@ function ComputeTranspositionDirection(sourcePitch: OctavePitch, targetPitch: Oc
     const d1 = Math.abs(ComputeIntervalBetween24TET(t1, s));
     const d2 = Math.abs(ComputeIntervalBetween24TET(t2, s));
 
+    if(d1 === 0)
+        return 0;
+
     if(d1 < d2)
         return -1;
     return 0;
@@ -98,6 +101,8 @@ function GetOctaveMarker(octave: number)
             return "";
         case 4:
             return "'";
+        case 5:
+            return "''";
     }
     throw new Error("GetOctaveMarker" + octave);
 }
@@ -109,8 +114,9 @@ export function WrapInTranspose(lilyPondCode: string, events: MusicEvent[], targ
     const first = FindFirstNote(events);
     const firstOctave = first?.octave ?? 4;
 
+    const sourceOctaveMarker = GetOctaveMarker(firstOctave);
     const base = ToLilypondNote(baseKey, "english");
     const target = ToLilypondNote(targetPitch, "english");
-    const octave = GetOctaveMarker(firstOctave + direction);
-    return `\\transpose ${base} ${target}${octave} { ${lilyPondCode} }`;
+    const targetOctaveMarker = GetOctaveMarker(firstOctave + direction);
+    return `\\transpose ${base}${sourceOctaveMarker} ${target}${targetOctaveMarker} { ${lilyPondCode} }`;
 }

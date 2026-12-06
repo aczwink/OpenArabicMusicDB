@@ -4,3 +4,4 @@ domain/dist
 domain/node_modules
 renderer/dist
 renderer/node_modules
+renderer/.env

@@ -22,7 +22,6 @@ import path from "path";
 import { OpenArabicMusicDBDialect, OpenArabicMusicDBDocument, OpenArabicMusicDBForm, OpenArabicMusicDBJins, OpenArabicMusicDBMaqam, OpenArabicMusicDBMusicalPiece, OpenArabicMusicDBPerson, OpenArabicMusicDBRhythm, OpenArabicMusicDBWikiArticle } from "@aczwink/openarabicmusicdb-domain";
 import YAML from 'yaml';
 import { ParseOctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { ParseMusic } from "./music";
 
 async function* ReadDirectoryRecursively(inputPath: string, parentPath: string): AsyncGenerator<{ filePath: string; parentPath: string; }>
 {
@@ -179,6 +178,7 @@ async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm
         const parsed = path.parse(fileEntry.filePath);
         const form = forms.find(x => x.id === data.form)!;
 
+        let hasPerformance = false;
         for (const attachment of data.attachments)
         {
             if((attachment.type === "public") && (!attachment.uri.startsWith("/")))
@@ -186,8 +186,15 @@ async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm
                 const absPath = path.join(fileEntry.parentPath, attachment.uri);
                 attachment.uri = absPath.ReplaceAll("\\", "/");
             }
+            if(attachment.contentType === "application/yaml")
+                hasPerformance = true;
         }
 
+        if(hasPerformance && (data.maqamat !== undefined))
+            throw new Error("You cannot have both, maqamat definitions and musical performances. Remove the maqamat definitions as they are deprecated. Piece: " + parsed.name);
+        if(hasPerformance && (data.rhythms !== undefined))
+            throw new Error("You cannot have both, rhythm definitions and musical performances. Remove the rhythm definitions as they are deprecated. Piece: " + parsed.name);
+        
         result.push({
             composerId: data.composer,
             formId: data.form,
@@ -195,8 +202,8 @@ async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm
             name: data.name,
             releaseDate: FormReleaseDate(data.composer, data.releaseDate),
             text: data.text,
-            maqamat: data.maqamat.map((x: any) => ({ maqamId: x.maqam, explanation: x.explanation })),
-            rhythms: data.rhythms.map((x: any) => ({ rhythmId: x.rhythm, explanation: x.explanation })),
+            maqamat: data.maqamat?.map((x: any) => ({ maqamId: x.maqam, explanation: x.explanation })),
+            rhythms: data.rhythms?.map((x: any) => ({ rhythmId: x.rhythm, explanation: x.explanation })),
             lyrics: form.hasLyrics ? ({
                 dialectId: data.dialect,
                 singerIds: data.singers,
@@ -204,7 +211,6 @@ async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm
                 text: data.lyrics
             }) : undefined,
             attachments: data.attachments,
-            sheetMusic: ParseMusic(data.music)
         });
     }
 

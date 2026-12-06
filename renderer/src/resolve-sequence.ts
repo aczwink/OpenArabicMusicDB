@@ -71,7 +71,11 @@ export function ResolveSequence(sheetMusic: SheetMusic): SingleSectionSheetMusic
         flattened = this.LayoutSectionsWithDasSegnoAlFine(finalSections);
     }*/
     let flattened;
-    if(sheetMusic.sectionSequence.Equals([0, 0, 1, 1, 2, 1]))
+    if(sheetMusic.sectionSequence.Equals([0]))
+    {
+        flattened = sheetMusic.sections[0]!.events;
+    }
+    else if(sheetMusic.sectionSequence.Equals([0, 0, 1, 1, 2, 1]))
     {
         flattened = LayoutSectionsWithDasSegnoAlFine(sheetMusic.sections);
     }

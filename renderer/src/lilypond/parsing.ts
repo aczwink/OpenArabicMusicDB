@@ -20,6 +20,7 @@ import { Accidental, NaturalNote, OctavePitch } from "@aczwink/openarabicmusicdb
 import { LilyPondNoteLanguage } from "./notes";
 import { ChordType, TimedChord } from "../model/Chord";
 import { Fraction } from "@aczwink/acts-util-core";
+import { NoteFlags } from "../model/Note";
 
 export function ParseLilyPondDuration(dur: string): Fraction
 {
@@ -85,6 +86,8 @@ function ParseItalianPitch(pitch: string): OctavePitch
         {
             case "":
                 return Accidental.Natural;
+            case "sb":
+                return Accidental.HalfFlat;
             case "b":
                 return Accidental.Flat;
             case "d":
@@ -174,6 +177,30 @@ export function ParseLilyPondChords(notes: string, noteLanguage: LilyPondNoteLan
     };
 }
 
+function ParseNoteFlags(flags: string): NoteFlags
+{
+    switch(flags)
+    {
+        case "":
+            return {
+                endSlur: false,
+                startSlur: false
+            };
+        case "(":
+            return {
+                endSlur: false,
+                startSlur: true
+            };
+        case ")":
+            return {
+                endSlur: true,
+                startSlur: false
+            };
+    }
+
+    throw new Error("ParseNoteFlags")
+}
+
 export function ParseLilyPondNote(noteLanguage: LilyPondNoteLanguage, note: string)
 {
     function ParseOctaveDelta(octavePart: string)
@@ -196,15 +223,17 @@ export function ParseLilyPondNote(noteLanguage: LilyPondNoteLanguage, note: stri
         return delta;
     }
 
-    const match = note.match(/([a-z]+)([,']+)?([0-9]+\.*)?$/);
+    const match = note.match(/([a-z]+)([,']+)?([0-9]+\.*)?([()])?$/);
     if(match === null)
         throw new Error("Couldn't parse note: " + note);
 
     const pitchPart = match[1];
     const octavePart = match[2] as string | undefined;
     const durationPart = match[3] as string | undefined;
+    const flagsPart = match[4] as string | undefined;
 
     return {
+        flags: ParseNoteFlags(flagsPart ?? ""),
         pitch: ParseLilypondPitch(pitchPart!, noteLanguage),
         duration: (durationPart === undefined) ? undefined : ParseLilyPondDuration(durationPart),
         octaveDerivation: (octavePart === undefined) ? 0 : ParseOctaveDelta(octavePart)

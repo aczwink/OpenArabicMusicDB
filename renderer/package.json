@@ -6,7 +6,7 @@
   "types": "dist/main.d.ts",
   "scripts": {
     "build": "tsc",
-    "dev": "nodemon --exec \"npm run build && cd dist && node dev.js\""
+    "dev": "nodemon --exec \"npm run build && node dist/dev.js\""
   },
   "keywords": [],
   "author": "Amir Czwink",
@@ -16,7 +16,9 @@
     "@aczwink/openarabicmusicdb-domain": "^1.4.0"
   },
   "devDependencies": {
+    "@aczwink/acts-util-node": "^1.1.1",
     "@types/node": "^26.2.0",
+    "dotenv": "^18.0.10",
     "nodemon": "^3.1.14",
     "open": "^11.0.1",
     "typescript": "^7.0.2"

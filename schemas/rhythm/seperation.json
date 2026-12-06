@@ -8,7 +8,10 @@
         "partitions": {
             "type": "array",
             "items": {
-                "$ref": "./rhythm.json"
+                "type": "array",
+                "items": {
+                    "$ref": "./note.json"
+                }
             }
         }
     },

@@ -19,9 +19,16 @@
 import { Fraction } from "@aczwink/acts-util-core";
 import { FullPitch } from "../FullPitch";
 
+export interface NoteFlags
+{
+    endSlur: boolean;
+    startSlur: boolean;
+}
+
 export interface Note extends FullPitch
 {
     duration: Fraction;
+    flags: NoteFlags;
 }
 
 export interface Rest

@@ -95,8 +95,9 @@ function ParseLilyPondNotes(noteLanguage: LilyPondNoteLanguage, notes: string, s
         const restMatch = element.match(/^r([0-9]+\.*)?$/);
         if(restMatch !== null)
         {
+            const durationPart = restMatch[1];
             result.push({
-                duration: ParseLilyPondDuration(restMatch[1]!)
+                duration: (durationPart === undefined) ? state.currentDuration : ParseLilyPondDuration(durationPart)
             });
             continue;
         }
@@ -109,7 +110,8 @@ function ParseLilyPondNotes(noteLanguage: LilyPondNoteLanguage, notes: string, s
         resolved.octave += parsed.octaveDerivation;
         const createdNote: Note = {
             ...resolved,
-            duration: state.currentDuration
+            duration: state.currentDuration,
+            flags: parsed.flags,
         };
         result.push(createdNote);
 

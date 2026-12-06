@@ -19,21 +19,29 @@ import fs from "fs";
 import open from "open";
 import path from "path";
 import { ParseOctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { GenerateMIDI, RenderAsPDF } from "./main";
+import { AnalyzePieceCrossReferences, GenerateMIDI, RenderAsPDF } from "./main";
 import { OpenArabicMusicDBDocument } from "@aczwink/openarabicmusicdb-domain";
+import dotenv from "dotenv";
+import { LoadOAMDBPerformance } from "./oamdb_parse";
 
 export async function DevMain()
 {
-    const pieceId = process.argv[2];
-    const targetPitch = process.argv[3]!;
+    dotenv.config();
 
-    const db = JSON.parse(await fs.promises.readFile("../../builder/dist/db.json", "utf-8")) as OpenArabicMusicDBDocument;
+    const attachmentIndex = process.env.OAMDB_RENDERER_DEV_ATTACHMENT_INDEX! as unknown as number;
+    const pieceId = process.env.OAMDB_RENDERER_DEV_PIECE_ID;
+    const targetPitch = process.env.OAMDB_RENDERER_DEV_TARGET_PITCH!;
+
+    const db = JSON.parse(await fs.promises.readFile("../builder/dist/db.json", "utf-8")) as OpenArabicMusicDBDocument;
     const piece = db.musicalPieces.find(x => x.id === pieceId)!;
     const composer = db.persons.find(x => x.id === piece.composerId)!;
+    const attachment = piece.attachments[attachmentIndex]!;
+    const performancePath = "../data" + attachment.uri;
+    const performance = await LoadOAMDBPerformance(performancePath);
 
-    const data = await RenderAsPDF({
+    const pieceInfo = {
         environment: {
-            async lookupRhythm(rhythmId)
+            async lookupRhythm(rhythmId: string)
             {
                 return db.rhythms.find(x => x.id === rhythmId)?.rhythm!;
             },
@@ -43,29 +51,21 @@ export async function DevMain()
             lyrics: piece.lyrics?.text ?? "",
             title: piece.name
         },
-        sheetMusic: piece.sheetMusic!
-    }, ParseOctavePitch(targetPitch));
+        performance: performance
+    };
 
-    await fs.promises.writeFile("_out.pdf", data);
+    const analysis = await AnalyzePieceCrossReferences(pieceInfo);
+    console.log(analysis);
 
-    const midData = await GenerateMIDI({
-        environment: {
-            async lookupRhythm(rhythmId)
-            {
-                return db.rhythms.find(x => x.id === rhythmId)?.rhythm!;
-            },
-        },
-        meta: {
-            composerName: composer.name,
-            lyrics: piece.lyrics?.text ?? "",
-            title: piece.name
-        },
-        sheetMusic: piece.sheetMusic!
-    }, ParseOctavePitch(targetPitch));
+    const data = await RenderAsPDF(pieceInfo, ParseOctavePitch(targetPitch));
 
-    await fs.promises.writeFile("_out.mid", midData);
+    await fs.promises.writeFile("dist/_out.pdf", data);
+
+    const midData = await GenerateMIDI(pieceInfo, ParseOctavePitch(targetPitch));
+
+    await fs.promises.writeFile("dist/_out.mid", midData);
     
-    const absPath = path.resolve("_out.pdf");
+    const absPath = path.resolve("dist/_out.pdf");
     await open(absPath, {
         wait: true
     });

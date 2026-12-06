@@ -32,6 +32,8 @@ function MapMaqamId(maqamId: string)
     {
         case "kurdi":
             return "\\kurd";
+        case "rast":
+            return "\\rast";
         default:
             throw new Error("Can't map maqam: " + maqamId);
     }

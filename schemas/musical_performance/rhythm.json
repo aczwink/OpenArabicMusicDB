@@ -7,7 +7,7 @@
     "properties": {
         "rhythm": {
             "type": "string",
-            "enum": ["maqsum"]
+            "enum": ["maqsum", "wahda_kabira"]
         }
     },
     "required": ["rhythm"]

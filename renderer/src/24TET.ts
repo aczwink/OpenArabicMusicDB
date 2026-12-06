@@ -38,6 +38,8 @@ export function AccidentalTo24TET(accidental: Accidental)
     {
         case Accidental.Flat:
             return -2;
+        case Accidental.HalfFlat:
+            return -1;
         case Accidental.Natural:
             return 0;
         case Accidental.Sharp:

@@ -16,7 +16,7 @@
                     },
                     "contentType": {
                         "type": "string",
-                        "enum": ["application/pdf", "image/heic", "image/jpg", "text/x-lilypond"]
+                        "enum": ["application/pdf", "application/yaml", "image/heic", "image/jpg", "text/x-lilypond"]
                     },
                     "type": {
                         "enum": ["public", "private"]
@@ -86,5 +86,5 @@
             "type": "string"
         }
     },
-    "required": ["attachments", "composer", "form", "maqamat", "name", "rhythms", "text"]
+    "required": ["attachments", "composer", "form", "name", "text"]
 }

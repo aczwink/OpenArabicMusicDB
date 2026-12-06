@@ -1,0 +1,60 @@
+#  OpenArabicMusicDB
+#  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
+  
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU Affero General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+  
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU Affero General Public License for more details.
+ 
+#  You should have received a copy of the GNU Affero General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+layout:
+  globalStaffSize: 20
+sections:
+  - events:
+    - maqam: rast
+      pitch: c
+    - rhythm: wahda_kabira
+    - timeSignature: 4/4
+    - relativePitch: g4
+    - pickup:
+      - notes: sol'8 la sisb
+    - repeat:
+      - repeat:
+        - notes: |
+            do4 sib8 la sol la sol fa |
+            misb fa misb re do sol' la sisb |
+      - notes: |
+          do4 sib8 la sol la sol fa |
+          misb fa misb re do4 re8 misb |
+          fa4. misb8 misb re re do |
+      - alternative:
+        - events:
+          - notes: do4 r2 la'8 sisb |
+        - events:
+          - notes: do,4 fa8 fa fa4 fa
+    - rhythm: maqsum
+    - repeat:
+      - notes: |
+          do8 fa4 sol8 fa sol fa8. misb16 |
+          re8 misb4 fa8 misb fa misb8. re16 |
+          do8 re4 fa8 misb re do sisb |
+      - alternative:
+        - events:
+          - notes: do re misb fa sol misb fa4
+        - events:
+          - rhythm: wahda_kabira
+          - notes: do sol do re |
+    - notes: |
+        misb do re sisb
+        do1
+    melodyLanguage: lilypond-italian
+    name: main
+
+sectionsSequence: [main]

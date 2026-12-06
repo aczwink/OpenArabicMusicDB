@@ -88,17 +88,13 @@ export async function GenerateLilyPondCodeFromSheetMusic(data: SingleSectionShee
     const lyricsCode = data.layout.includeLyrics ? GenerateLilyPondLyricsCode(data.meta.lyrics, data.layout.useTwoColumnsForLyrics) : "";
 
     return `
-\\version "2.24.4"
+\\version "2.26"
 \\include "arabic.ly"
 
-\\paper
-{
-myStaffSize = #20
-#(define fonts
-    (make-pango-font-tree "Noto Naskh Arabic"
-                        "Noto Sans Arabic"
-                        "Noto Kufi Arabic"
-                            (/ myStaffSize 20)))
+\\paper {
+    property-defaults.fonts.serif = "Noto Naskh Arabic"
+    property-defaults.fonts.sans = "Noto Sans Arabic"
+    property-defaults.fonts.typewriter = "Noto Kufi Arabic"
 }
 
 #(set-global-staff-size ${fontSize})

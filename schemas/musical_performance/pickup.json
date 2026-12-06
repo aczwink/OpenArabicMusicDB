@@ -1,0 +1,16 @@
+{    
+    "$schema": "https://json-schema.org/draft-07/schema#",
+    "title": "Pickup definition",
+    "description": "JSON Schema for pickup definitions",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "pickup": {
+            "type": "array",
+            "items": {
+                "$ref": "./event.json"
+            }
+        }
+    },
+    "required": ["pickup"]
+}

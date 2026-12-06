@@ -7,7 +7,7 @@
     "properties": {
         "chordLanguage": {
             "type": "string",
-            "enum": ["english", "italian"]
+            "enum": ["lilypond-english", "lilypond-italian"]
         },
         "events": {
             "type": "array",
@@ -17,7 +17,7 @@
         },
         "melodyLanguage": {
             "type": "string",
-            "enum": ["english", "italian"]
+            "enum": ["lilypond-english", "lilypond-italian"]
         },
         "name": {
             "type": "string"

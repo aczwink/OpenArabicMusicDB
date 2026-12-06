@@ -16,10 +16,22 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import { TimedChord } from "../model/Chord";
-import { NoteOrRest } from "../model/Note";
+import { NoteFlags, NoteOrRest } from "../model/Note";
 import { ChordTypeToLilyPondString } from "./chords";
 import { DurationToLilyPond } from "./duration";
 import { ToLilypondNote } from "./notes";
+
+function FlagsToLilyPond(flags: NoteFlags)
+{
+    let result = "";
+
+    if(flags.endSlur)
+        result += ")";
+    if(flags.startSlur)
+        result += "(";
+
+    return result;
+}
 
 export function GenerateCodeForChord(x: TimedChord): string
 {
@@ -46,7 +58,7 @@ export function GenerateCodeForNote(note: NoteOrRest): string
 
     if("octave" in note)
     {
-        return ToLilypondNote(note, "english") + OctaveToString(note.octave) + DurationToLilyPond(note.duration);
+        return ToLilypondNote(note, "english") + OctaveToString(note.octave) + DurationToLilyPond(note.duration) + FlagsToLilyPond(note.flags);
     }
 
     return "r" + DurationToLilyPond(note.duration);

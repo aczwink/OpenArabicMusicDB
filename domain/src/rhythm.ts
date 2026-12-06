@@ -24,7 +24,7 @@ export interface OAMDB_RhythmDefinition_Note
 
 export interface OAMDB_RhythmDefinition_Seperation
 {
-    partitions: OAMDB_RhythmDefinition[];
+    partitions: OAMDB_RhythmDefinition_Note[];
 }
 
-export type OAMDB_RhythmDefinition = OAMDB_RhythmDefinition_Note | OAMDB_RhythmDefinition_Seperation;
+export type OAMDB_RhythmDefinition = OAMDB_RhythmDefinition_Note[] | OAMDB_RhythmDefinition_Seperation;

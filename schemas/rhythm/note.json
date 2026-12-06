@@ -5,10 +5,13 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+        "duration": {
+            "enum": [4, "4.", 8]
+        },
         "note": {
             "type": "string",
             "enum": ["dom", "rest", "tak"]
         }
     },
-    "required": ["note"]
+    "required": ["duration", "note"]
 }

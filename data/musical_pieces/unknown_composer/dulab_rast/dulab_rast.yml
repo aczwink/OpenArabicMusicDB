@@ -1,5 +1,5 @@
 #  OpenArabicMusicDB
-#  Copyright (C) 2025 Amir Czwink (amir130@hotmail.de)
+#  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
   
 #  This program is free software: you can redistribute it and/or modify
 #  it under the terms of the GNU Affero General Public License as published by
@@ -17,16 +17,11 @@
 name: دولاب Rast
 form: dulab
 composer: unknown #TODO
-releaseDate: "?"
-maqamat:
-  - maqam: rast
-    explanation: ""
-rhythms:
-  - rhythm: maqsum
-    explanation: Both rhythms are commonly used
-  - rhythm: wahda_kabira
-    explanation: Both rhythms are commonly used
 attachments:
+  - type: public
+    comment: Score on C
+    contentType: application/yaml
+    uri: ./score.yaml
   - type: public
     comment: Sheet music on C
     contentType: text/x-lilypond

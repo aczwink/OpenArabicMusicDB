@@ -16,7 +16,7 @@
                     },
                     "contentType": {
                         "type": "string",
-                        "enum": ["application/pdf", "text/x-lilypond"]
+                        "enum": ["application/pdf", "application/yaml", "text/x-lilypond"]
                     },
                     "type": {
                         "type": "string",
@@ -84,9 +84,6 @@
                 "required": ["explanation", "rhythm"]
             }
         },
-        "music": {
-            "$ref": "../music/main.json"
-        },
         "singers": {
             "type": "array",
             "items": {
@@ -100,5 +97,5 @@
             "type": "string"
         }
     },
-    "required": ["attachments", "composer", "dialect", "form", "lyrics", "maqamat", "name", "rhythms", "singers", "songWriter", "text"]
+    "required": ["attachments", "composer", "dialect", "form", "lyrics", "name", "singers", "songWriter", "text"]
 }

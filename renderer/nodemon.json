@@ -1,5 +1,5 @@
 {
-    "ext": "ts",
+    "ext": "ts,yaml",
     "ignore": ["./dist"],
-    "watch": "./src"
+    "watch": ["./src", "../data"]
 }

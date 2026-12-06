@@ -1,5 +1,5 @@
 %  OpenArabicMusicDB
-%  Copyright (C) 2025 Amir Czwink (amir130@hotmail.de)
+%  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
   
 %  This program is free software: you can redistribute it and/or modify
 %  it under the terms of the GNU Affero General Public License as published by
@@ -51,7 +51,7 @@
 	}
 	
 	\repeat volta 2
-	{	
+	{
 	  do8 fa4 sol8 fa sol fa8. misb16 |
 	  re8 misb4 fa8 misb fa misb8. re16 |
 	  do8 re4 fa8 misb re do sisb |

@@ -25,12 +25,13 @@ import { EvaluateSheetMusic, EvaluationEnvironment } from "./oamdb_evaluate";
 import { PieceMetaInformation } from "./sheet-music";
 import { ResolveSequence } from "./resolve-sequence";
 import { GenerateLilyPondCodeFromSheetMusic } from "./lilypond/generate-code";
+import { AnalyzePerformanceReferences } from "./analysis";
 
 interface PieceInformation
 {
     environment: EvaluationEnvironment;
     meta: PieceMetaInformation;
-    sheetMusic: OAMDB_SheetMusic_Document;
+    performance: OAMDB_SheetMusic_Document;
 }
 
 async function CallLilypond(tempDir: string, lilyPondCode: string, outputFormat: "mid" | "pdf" | "png")
@@ -83,9 +84,17 @@ async function RunLilyPond(lilyPondCode: string, outputFormat: "mid" | "pdf" | "
     return data;
 }
 
+export async function AnalyzePieceCrossReferences(pieceInfo: PieceInformation)
+{
+    const evaled = await EvaluateSheetMusic(pieceInfo.performance, pieceInfo.meta, pieceInfo.environment);
+    const layout = ResolveSequence(evaled);
+
+    return AnalyzePerformanceReferences(layout);
+}
+
 export async function GenerateMIDI(pieceInfo: PieceInformation, targetPitch: OctavePitch)
 {
-    const evaled = await EvaluateSheetMusic(pieceInfo.sheetMusic, pieceInfo.meta, pieceInfo.environment);
+    const evaled = await EvaluateSheetMusic(pieceInfo.performance, pieceInfo.meta, pieceInfo.environment);
     const layout = ResolveSequence(evaled);
     //const tranposed = await TransposeTo(layout, targetPitch); //in future lilypond should not be used for midi generation to support stuff like accompaniments and so on. for that real note transposition is required
     const transposed = layout;
@@ -100,7 +109,7 @@ export async function GenerateMIDI(pieceInfo: PieceInformation, targetPitch: Oct
 
 export async function RenderAsPDF(pieceInfo: PieceInformation, targetPitch: OctavePitch)
 {
-    const evaled = await EvaluateSheetMusic(pieceInfo.sheetMusic, pieceInfo.meta, pieceInfo.environment);
+    const evaled = await EvaluateSheetMusic(pieceInfo.performance, pieceInfo.meta, pieceInfo.environment);
     const layout = ResolveSequence(evaled);
 
     const code = await GenerateLilyPondCodeFromSheetMusic(layout, targetPitch, {
