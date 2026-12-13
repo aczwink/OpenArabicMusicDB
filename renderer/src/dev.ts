@@ -19,7 +19,7 @@ import fs from "fs";
 import open from "open";
 import path from "path";
 import { ParseOctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { AnalyzePieceCrossReferences, GenerateMIDI, RenderAsPDF } from "./main";
+import { AccompanimentMode, AnalyzePieceCrossReferences, GenerateMIDI, RenderAsPDF } from "./main";
 import { OpenArabicMusicDBDocument } from "@aczwink/openarabicmusicdb-domain";
 import dotenv from "dotenv";
 import { LoadOAMDBPerformance } from "./oamdb_parse";
@@ -41,6 +41,16 @@ export async function DevMain()
 
     const pieceInfo = {
         environment: {
+            async lookupJins(jinsId: string)
+            {
+                return db.ajnas.find(x => x.id === jinsId)!;
+            },
+
+            async lookupMaqam(maqamId: string)
+            {
+                return db.maqamat.find(x => x.id === maqamId)!;
+            },
+
             async lookupRhythm(rhythmId: string)
             {
                 return db.rhythms.find(x => x.id === rhythmId)?.rhythm!;
@@ -48,6 +58,7 @@ export async function DevMain()
         },
         meta: {
             composerName: composer.name,
+            formId: piece.formId,
             lyrics: piece.lyrics?.text ?? "",
             title: piece.name
         },
@@ -61,7 +72,7 @@ export async function DevMain()
 
     await fs.promises.writeFile("dist/_out.pdf", data);
 
-    const midData = await GenerateMIDI(pieceInfo, ParseOctavePitch(targetPitch));
+    const midData = await GenerateMIDI(pieceInfo, ParseOctavePitch(targetPitch), AccompanimentMode.PianoChordsWithRhythm);
 
     await fs.promises.writeFile("dist/_out.mid", midData);
     

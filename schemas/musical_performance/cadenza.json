@@ -1,0 +1,16 @@
+{    
+    "$schema": "https://json-schema.org/draft-07/schema#",
+    "title": "Cadenza",
+    "description": "JSON Schema for cadenza definitions",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "cadenza": {
+            "type": "array",
+            "items": {
+                "$ref": "./event.json"
+            }
+        }
+    },
+    "required": ["cadenza"]
+}

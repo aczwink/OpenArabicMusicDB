@@ -19,9 +19,12 @@
 export enum OAMDB_MusicalScore_EventType
 {
     Alternative,
+    Cadenza,
     Music,
     Pickup,
     Repeat,
+    TextMarkup,
+    Tuplet,
     UpdateMaqam,
     UpdateRhythm,
     UpdateRelativePitch,
@@ -33,6 +36,12 @@ export interface OAMDB_MusicalScore_AlternativeEvent
 {
     type: OAMDB_MusicalScore_EventType.Alternative;
     alternatives: { events: OAMDB_MusicalScore_Event[]; }[];
+}
+
+export interface OAMDB_MusicalScore_CadenzaEvent
+{
+    type: OAMDB_MusicalScore_EventType.Cadenza;
+    events: OAMDB_MusicalScore_Event[];
 }
 
 export interface OAMDB_MusicalPerformance_MusicEvent
@@ -52,6 +61,21 @@ export interface OAMDB_MusicalPerformance_RepeatEvent
 {
     type: OAMDB_MusicalScore_EventType.Repeat;
     music: OAMDB_MusicalScore_Event[];
+}
+
+export interface OAMDB_MusicalScore_TextMarkupEvent
+{
+    type: OAMDB_MusicalScore_EventType.TextMarkup;
+    italics: boolean;
+    text: string;
+}
+
+export interface OAMDB_MusicalScore_TupletEvent
+{
+    type: OAMDB_MusicalScore_EventType.Tuplet;
+    ratioNumerator: number;
+    ratioDenominator: number;
+    notes: string;
 }
 
 export interface OAMDB_MusicalPerformance_UpdateMaqamEvent
@@ -88,14 +112,21 @@ export interface OAMDB_MusicalPerformance_UpdateTimeSignatureEvent
 }
 
 export type OAMDB_MusicalScore_Event = OAMDB_MusicalScore_AlternativeEvent
+    | OAMDB_MusicalScore_CadenzaEvent
     | OAMDB_MusicalPerformance_MusicEvent
     | OAMDB_MusicalScore_PickupEvent
-    | OAMDB_MusicalPerformance_UpdateMaqamEvent | OAMDB_MusicalPerformance_RepeatEvent | OAMDB_MusicalPerformance_UpdateRhythmEvent | OAMDB_MusicalPerformance_UpdateRelativePitchEvent | OAMDB_MusicalPerformance_UpdateTempoEvent | OAMDB_MusicalPerformance_UpdateTimeSignatureEvent;
+    | OAMDB_MusicalPerformance_UpdateMaqamEvent
+    | OAMDB_MusicalPerformance_RepeatEvent
+    | OAMDB_MusicalScore_TextMarkupEvent
+    | OAMDB_MusicalScore_TupletEvent
+    | OAMDB_MusicalPerformance_UpdateRhythmEvent | OAMDB_MusicalPerformance_UpdateRelativePitchEvent | OAMDB_MusicalPerformance_UpdateTempoEvent | OAMDB_MusicalPerformance_UpdateTimeSignatureEvent;
+
+export type OAMDB_MusicalScore_NoteLanguage = "arabic" | "lilypond-english" | "lilypond-italian";
 
 export interface OAMDB_MusicalPerformance_Section
 {
-    chordLanguage?: "lilypond-english" | "lilypond-italian";
-    melodyLanguage: "lilypond-english" | "lilypond-italian";
+    chordLanguage?: OAMDB_MusicalScore_NoteLanguage;
+    melodyLanguage: OAMDB_MusicalScore_NoteLanguage;
     events: OAMDB_MusicalScore_Event[];
 }
 

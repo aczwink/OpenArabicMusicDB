@@ -21,9 +21,11 @@ releaseDate: 1970
 songWriter: mohammad_hamza
 singers: [3abd_al_halim_hafiz]
 dialect: eg
-maqamat: [] #TODO
-rhythms: [] #TODO
 attachments:
+  - comment: Score on A
+    contentType: application/yaml
+    type: public
+    uri: ./score.yaml
   - type: private
     comment: Sheet music on A
     contentType: application/pdf

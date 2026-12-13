@@ -1,0 +1,85 @@
+#  OpenArabicMusicDB
+#  Copyright (C) 2026 Amir Czwink (amir130@hotmail.de)
+  
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU Affero General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+  
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU Affero General Public License for more details.
+ 
+#  You should have received a copy of the GNU Affero General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+layout:
+  globalStaffSize: 20
+sections:
+  - melodyLanguage: arabic
+    name: khana1
+    events:
+      - maqam: hijaz_kar #TODO: check for right maqamat
+        pitch: d
+      - timeSignature: 4/4
+      - rhythm: fox #TODO: rhythms!
+      - relativePitch: d5
+      - repeat:
+        - notes: |
+            do8:acciaccatura re4 do8:acciaccatura re4 do8:acciaccatura re8 re fan16 min re8 |
+            do16 re do re do re do si do8. re16 min8 fan |
+            re min do re si16 la sol8 si16 la sol fa |
+        - alternative:
+          - events:
+            - notes: |
+                sol fa sol la si la si do re min re do si la sol8 |
+          - events:
+            - notes: |
+                sol8. si16 re8 si sol16 si re si sol'4 |
+
+  - melodyLanguage: arabic
+    name: taslim
+    events:
+      - repeat:
+        - notes: |
+            re,16 re8 re16 fa8 fa la16 la8 la16 re8 re |
+            re,16 re8 re16 fa8 fa la16 la8 la16 don8 don |
+            re16 don si8 don16 si la8 si16 la sol8 la16 sol fa8 |
+            sol16 fa mi8 fa16 mi re8 re16 mi re don si la sol8 |
+            re'16 fa la fa re fa la fa re16 fa la fa re'8 re |
+            re,16 fa la fa re fa la fa re16 fa la fa don'8 don |
+            re16 don si8 don16 si la8 si16 la sol8 la16 sol fa8 |
+            sol8. si16 re8 si sol re' sol4 |
+
+  - melodyLanguage: arabic
+    name: khana2
+    events:
+      - relativePitch: c4
+      - repeat:
+        - notes: |
+            don8 re'16 re re8 re mi, mi'16 mi mi8 re |
+            re8. do16 si8 do re16 do re mi re8 do |
+            do, do'16 do do8 si si, si'16 si si8 la |
+            la16 si la sol fa8 sol la16 si la sol fa mi re8 |
+            re re'16 re re8 re r sol16 sol sol8 fa |
+            mi8. re16 do8 re si8. la16 sol4 |
+            sol8 mi16 mi' re, re' don, don' si, si' la, la' sol, sol' fa8 |
+            sol8. si16 re8 si sol16 si re si sol'4 |
+
+  - melodyLanguage: arabic
+    name: khana3
+    events:
+      - relativePitch: d4
+      - repeat:
+        - notes: |
+            re8 la'16 sol fa8 sol la la16 la la8 sin |
+            don8. mi16 re8 do si16:? don sib la sol4 |
+            re'8 mi16 mi mi8 fa mi8. re16 do8 re |
+            si8. la16 sol8 la fa16 sol la fa sol mi re8 |
+            re8 la'16 sol fa8 sol la la16 la la8 sin |
+            don8. mi16 re mi do re si:? do la si sol4 |
+            sol8 <mi mi'> <re, re'> <don, don'> <si, si'> <la, la'> <sol, sol'> fa8 |
+            sol8. si16 re8 si sol16 si re si sol'4 |
+
+sectionsSequence: [khana1, taslim, khana2, taslim, khana3, taslim]

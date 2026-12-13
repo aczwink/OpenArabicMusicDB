@@ -17,6 +17,7 @@
  * */
 
 import { ChordType } from "../model/Chord";
+import { MusicEvent, MusicEventType } from "../model/score";
 
 //https://lilypond.org/doc/v2.23/Documentation/notation/common-chord-modifiers.html
 export function ChordTypeToLilyPondString(chord: ChordType): string
@@ -44,4 +45,30 @@ export function ChordTypeToLilyPondString(chord: ChordType): string
         case ChordType.Suspended2nd:
             return ":sus2";
     }
+}
+
+export function HasChords(events: MusicEvent[]): boolean
+{
+    function check(event: MusicEvent)
+    {
+        switch(event.type)
+        {
+            case MusicEventType.NotesOrRests:
+                return event.chords !== undefined;
+            case MusicEventType.Repeat:
+                return HasChords(event.nestedEvents);
+            case MusicEventType.UpdateMaqam:
+            case MusicEventType.UpdateRhythm:
+            case MusicEventType.UpdateTempo:
+            case MusicEventType.UpdateTimeSignature:
+                break;
+            default:
+                console.log(event);
+                throw new Error("fixme");
+        }
+
+        return false;
+    }
+
+    return events.Values().Map(check).AnyTrue();
 }

@@ -16,19 +16,56 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import { TimedChord } from "../model/Chord";
-import { NoteFlags, NoteOrRest } from "../model/Note";
+import { NoteFlag, NoteOrRest } from "../model/Note";
 import { ChordTypeToLilyPondString } from "./chords";
 import { DurationToLilyPond } from "./duration";
 import { ToLilypondNote } from "./notes";
 
-function FlagsToLilyPond(flags: NoteFlags)
+function PitchFlag(flag: NoteFlag): string
 {
-    let result = "";
+    switch(flag)
+    {
+        case NoteFlag.CautionaryAccidental:
+            return "?";
+        default:
+            return "";
+    }
+}
 
-    if(flags.endSlur)
-        result += ")";
-    if(flags.startSlur)
-        result += "(";
+function PrefixFlag(flag: NoteFlag): string
+{
+    switch(flag)
+    {
+        case NoteFlag.Acciaccatura:
+            return "\\acciaccatura";
+        default:
+            return "";
+    }
+}
+
+function SuffixFlag(flag: NoteFlag): string
+{
+    switch(flag)
+    {
+        case NoteFlag.EndSlur:
+            return ")";
+        case NoteFlag.Fermata:
+            return "\\fermata";
+        case NoteFlag.Staccato:
+            return "\\staccato";
+        case NoteFlag.StartSlur:
+            return "(";
+        default:
+            return "";
+    }
+}
+
+function FlagsToLilyPond(flags: NoteFlag[], flagFunction: (flag: NoteFlag) => string)
+{
+
+    let result = "";
+    for (const flag of flags)
+        result += flagFunction(flag);
 
     return result;
 }
@@ -56,9 +93,14 @@ export function GenerateCodeForNote(note: NoteOrRest): string
         return Times(",", Math.abs(d));
     }
 
+    if("pitches" in note)
+    {
+        const pitches = note.pitches.map(x => ToLilypondNote(x, "english") + OctaveToString(x.octave)).join(" ");
+        return "<" + pitches + ">" + DurationToLilyPond(note.duration);
+    }
     if("octave" in note)
     {
-        return ToLilypondNote(note, "english") + OctaveToString(note.octave) + DurationToLilyPond(note.duration) + FlagsToLilyPond(note.flags);
+        return FlagsToLilyPond(note.flags, PrefixFlag) + " " + ToLilypondNote(note, "english") + OctaveToString(note.octave) + FlagsToLilyPond(note.flags, PitchFlag) + DurationToLilyPond(note.duration) + FlagsToLilyPond(note.flags, SuffixFlag);
     }
 
     return "r" + DurationToLilyPond(note.duration);

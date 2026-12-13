@@ -17,7 +17,7 @@
         },
         "melodyLanguage": {
             "type": "string",
-            "enum": ["lilypond-english", "lilypond-italian"]
+            "enum": ["arabic", "lilypond-english", "lilypond-italian"]
         },
         "name": {
             "type": "string"

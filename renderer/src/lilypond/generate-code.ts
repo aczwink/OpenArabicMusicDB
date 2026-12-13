@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import { OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { MusicEvent, SingleSectionSheetMusic } from "../sheet-music";
+import { MultiVoiceSingleSectionScore, MusicEvent } from "../model/score";
 import { ComputeDurationOfEvents } from "./duration";
 import { ProcessEventsAndGenCode } from "./events-processing";
 import { GenerateLilyPondLyricsCode } from "./lyrics";
@@ -26,22 +26,19 @@ import { WrapInTranspose } from "./transposition";
 
 interface RealizationOptions
 {
-    fullAccompaniment: boolean;
     unfoldRepeats: boolean;
 }
 
-async function GenerateAccompanimentCode(data: SingleSectionSheetMusic, targetPitch: OctavePitch, state: RealizationOptions)
+async function GenerateAccompanimentCode(events: MusicEvent[], targetPitch: OctavePitch, state: RealizationOptions)
 {
-    if(state.fullAccompaniment)
-    {
-        //TODO :-)
-    }
-
-    const chords = await GenerateChordModeCode(data.events, targetPitch, state);
+    const chords = await GenerateChordModeCode(events, targetPitch, state);
 
     return {
-        staff: `\\chordmode { \\set chordChanges = ##t ${chords} }`,
-        staffType: "ChordNames",
+        data: `\\chordmode {
+            \\set chordChanges = ##t ${chords} }
+        `,
+        name: "accStaff",
+        type: "ChordNames",
     };
 }
 
@@ -78,12 +75,33 @@ function GenerateTagLine()
     return `\\markup { \\abs-fontsize #11 "Released as part of https://github.com/aczwink/OpenArabicMusicDB. Copyright (C) 2025-${year} Amir Czwink" }`;
 }
 
-export async function GenerateLilyPondCodeFromSheetMusic(data: SingleSectionSheetMusic, targetPitch: OctavePitch, state: RealizationOptions)
+export async function GenerateLilyPondCodeFromSheetMusic(data: MultiVoiceSingleSectionScore, targetPitch: OctavePitch, state: RealizationOptions)
 {
     const fontSize = data.layout.globalStaffSize;
 
-    const acc = await GenerateAccompanimentCode(data, targetPitch, state);
-    const melody = await GenerateMelodyCode(data.events, targetPitch, state);
+    const staffs = [];
+    let staffCounter = 0;
+    const staffCounterRename = ['A', 'B'];
+    for (const voice of data.voices)
+    {
+        if(voice.isChordNamesVoice)
+        {
+            const acc = await GenerateAccompanimentCode(voice.events, targetPitch, state);
+            staffs.push(acc);
+        }
+        else
+        {
+            const melody = await GenerateMelodyCode(voice.events, targetPitch, state);
+            staffs.push({
+                data: "{ " + melody + " }",
+                name: "melodyStaff" + staffCounterRename[staffCounter],
+                type: "Staff"
+            });
+        }
+        staffCounter++;
+    }
+    const stavesDefs = staffs.map( x => x.name + " = " + x.data).join("\n");
+    const stavesNews = staffs.map( x => "\\new " + x.type + " \\" + x.name).join("\n");
 
     const lyricsCode = data.layout.includeLyrics ? GenerateLilyPondLyricsCode(data.meta.lyrics, data.layout.useTwoColumnsForLyrics) : "";
 
@@ -113,13 +131,11 @@ tagline = ${GenerateTagLine()}
 }
 
 \\language "english"
-accStaff = ${acc.staff}
-melody = { ${melody} }
+${stavesDefs}
 
 \\score {
 <<
-\\new ${acc.staffType} \\accStaff
-\\new Staff \\melody
+${stavesNews}
 >>
 \\layout { }
 \\midi { }

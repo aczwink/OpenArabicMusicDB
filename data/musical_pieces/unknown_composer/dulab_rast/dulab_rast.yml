@@ -16,14 +16,10 @@
 
 name: دولاب Rast
 form: dulab
-composer: unknown #TODO
+composer: unknown
 attachments:
   - type: public
     comment: Score on C
     contentType: application/yaml
     uri: ./score.yaml
-  - type: public
-    comment: Sheet music on C
-    contentType: text/x-lilypond
-    uri: ./sheet-music.ly
 text: ""

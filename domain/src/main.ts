@@ -18,7 +18,7 @@
 
 import { OctavePitch } from "./OctavePitch";
 import { OAMDB_RhythmDefinition, OAMDB_RhythmDefinition_Note, OAMDB_RhythmDefinition_Seperation } from "./rhythm";
-import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_MusicEvent, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_MusicalPerformance_RepeatEvent, OAMDB_MusicalPerformance_UpdateRhythmEvent, OAMDB_MusicalPerformance_Section, OAMDB_MusicalPerformance_UpdateRelativePitchEvent, OAMDB_MusicalPerformance_UpdateTimeSignatureEvent, OAMDB_MusicalPerformance_UpdateMaqamEvent, OAMDB_MusicalPerformance_LayoutInfo, OAMDB_MusicalPerformance_UpdateTempoEvent, OAMDB_MusicalScore_AlternativeEvent, OAMDB_MusicalScore_PickupEvent } from "./musical-score";
+import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_MusicEvent, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_MusicalPerformance_RepeatEvent, OAMDB_MusicalPerformance_UpdateRhythmEvent, OAMDB_MusicalPerformance_Section, OAMDB_MusicalPerformance_UpdateRelativePitchEvent, OAMDB_MusicalPerformance_UpdateTimeSignatureEvent, OAMDB_MusicalPerformance_UpdateMaqamEvent, OAMDB_MusicalPerformance_LayoutInfo, OAMDB_MusicalPerformance_UpdateTempoEvent, OAMDB_MusicalScore_AlternativeEvent, OAMDB_MusicalScore_PickupEvent, OAMDB_MusicalScore_NoteLanguage, OAMDB_MusicalScore_CadenzaEvent, OAMDB_MusicalScore_TupletEvent, OAMDB_MusicalScore_TextMarkupEvent } from "./musical-score";
 
 export type CountryCode = "eg" | "gr" | "iq" | "lb" | "ly" | "ps" | "sy" | "tn" | "tr" | "ye";
 
@@ -144,14 +144,18 @@ export {
     OAMDB_RhythmDefinition_Note,
     OAMDB_RhythmDefinition_Seperation,
     OAMDB_MusicalScore_AlternativeEvent,
+    OAMDB_MusicalScore_CadenzaEvent,
     OAMDB_MusicalPerformance_Document,
+    OAMDB_MusicalScore_Event,
+    OAMDB_MusicalScore_EventType,
     OAMDB_MusicalPerformance_LayoutInfo,
     OAMDB_MusicalPerformance_MusicEvent,
     OAMDB_MusicalScore_PickupEvent,
-    OAMDB_MusicalScore_Event,
-    OAMDB_MusicalScore_EventType,
+    OAMDB_MusicalScore_NoteLanguage,
     OAMDB_MusicalPerformance_RepeatEvent,
     OAMDB_MusicalPerformance_Section,
+    OAMDB_MusicalScore_TextMarkupEvent,
+    OAMDB_MusicalScore_TupletEvent,
     OAMDB_MusicalPerformance_UpdateMaqamEvent,
     OAMDB_MusicalPerformance_UpdateRelativePitchEvent,
     OAMDB_MusicalPerformance_UpdateRhythmEvent,

@@ -17,9 +17,9 @@
  * */
 
 import { Accidental, NaturalNote, OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { MusicEvent, MusicEventType } from "../sheet-music";
+import { MusicEvent, MusicEventType } from "../model/score";
 import { ToLilypondNote } from "./notes";
-import { FullPitch } from "../FullPitch";
+import { FullPitch } from "../model/FullPitch";
 import { ComputeIntervalBetween24TET } from "../24TET";
 
 function ComputeTranspositionDirection(sourcePitch: OctavePitch, targetPitch: OctavePitch)
@@ -58,10 +58,13 @@ function FindBaseKey(event: MusicEvent | MusicEvent[]): OctavePitch | undefined
             return FindBaseKey(event.nestedEvents);
         case MusicEventType.UpdateMaqam:
             return event.pitch;
+        case MusicEventType.TextMarkup:
+        case MusicEventType.UpdateTimeSignature:
+            return undefined;
     }
 
     console.log(event);
-    throw new Error("TODO");
+    throw new Error("fixme");
 }
 
 function FindFirstNote(event: MusicEvent | MusicEvent[]): FullPitch | undefined
@@ -81,15 +84,19 @@ function FindFirstNote(event: MusicEvent | MusicEvent[]): FullPitch | undefined
     {
         case MusicEventType.NotesOrRests:
             return event.notesOrRests.find(x => "octave" in x);
+        case MusicEventType.Pickup:
+            return FindFirstNote(event.events);
         case MusicEventType.Repeat:
             return FindFirstNote(event.nestedEvents);
+        case MusicEventType.TextMarkup:
         case MusicEventType.UpdateMaqam:
+        case MusicEventType.UpdateRhythm:
         case MusicEventType.UpdateTempo:
         case MusicEventType.UpdateTimeSignature:
             break;
         default:
             console.log(event);
-            throw new Error("TODO");
+            throw new Error("fixme");
     }
 }
 
@@ -97,6 +104,8 @@ function GetOctaveMarker(octave: number)
 {
     switch(octave)
     {
+        case 2:
+            return ",";
         case 3:
             return "";
         case 4:

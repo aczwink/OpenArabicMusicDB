@@ -16,20 +16,38 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
-import { OAMDB_SheetMusic_LayoutInfo } from "@aczwink/openarabicmusicdb-domain";
 import { OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { NoteOrRest } from "./model/Note";
-import { TimedChord } from "./model/Chord";
+import { NoteOrRest } from "./Note";
+import { TimedChord } from "./Chord";
 import { Fraction } from "@aczwink/acts-util-core";
+import { OAMDB_MusicalPerformance_LayoutInfo } from "@aczwink/openarabicmusicdb-domain";
 
 export enum MusicEventType
 {
+    Alternative,
+    LineBreak,
     NotesOrRests,
+    Pickup,
     Repeat,
     SegnoRepeat,
+    TextMarkup,
     UpdateMaqam,
+    UpdateRhythm,
     UpdateTempo,
     UpdateTimeSignature,
+}
+
+export interface AlternativeEvent
+{
+    type: MusicEventType.Alternative;
+    alternative: {
+        events: MusicEvent[];
+    }[];
+}
+
+export interface LineBreakEvent
+{
+    type: MusicEventType.LineBreak;
 }
 
 export interface NotesOrRestsEvent
@@ -37,6 +55,12 @@ export interface NotesOrRestsEvent
     type: MusicEventType.NotesOrRests;
     chords?: TimedChord[];
     notesOrRests: NoteOrRest[];
+}
+
+export interface PickupEvent
+{
+    type: MusicEventType.Pickup;
+    events: MusicEvent[];
 }
 
 export interface RepeatEvent
@@ -53,11 +77,24 @@ export interface SegnoRepeatEvent
     repeatedEvents: MusicEvent[];
 }
 
+export interface TextMarkupEvent
+{
+    type: MusicEventType.TextMarkup;
+    italics: boolean;
+    text: string;
+}
+
 export interface UpdateMaqamEvent
 {
     type: MusicEventType.UpdateMaqam;
     pitch: OctavePitch;
     maqamId: string;
+}
+
+export interface UpdateRhythmEvent
+{
+    type: MusicEventType.UpdateRhythm;
+    rhythmId: string;
 }
 
 export interface UpdateTempoEvent
@@ -74,7 +111,13 @@ export interface UpdateTimeSignatureEvent
     den: number;
 }
 
-export type MusicEvent = NotesOrRestsEvent | RepeatEvent | SegnoRepeatEvent | UpdateMaqamEvent | UpdateTempoEvent | UpdateTimeSignatureEvent;
+export type MusicEvent = AlternativeEvent
+    | NotesOrRestsEvent
+    | LineBreakEvent
+    | PickupEvent | RepeatEvent | SegnoRepeatEvent
+    | TextMarkupEvent
+    | UpdateMaqamEvent
+    | UpdateRhythmEvent | UpdateTempoEvent | UpdateTimeSignatureEvent;
 
 export interface Section
 {
@@ -84,13 +127,14 @@ export interface Section
 export interface PieceMetaInformation
 {
     composerName: string;
+    formId: string;
     lyrics: string;
     title: string;
 }
 
 export interface SheetMusic
 {
-    layout: OAMDB_SheetMusic_LayoutInfo;
+    layout: OAMDB_MusicalPerformance_LayoutInfo;
     meta: PieceMetaInformation;
     sections: Section[];
     sectionSequence: number[];
@@ -98,7 +142,20 @@ export interface SheetMusic
 
 export interface SingleSectionSheetMusic
 {
-    layout: OAMDB_SheetMusic_LayoutInfo;
+    layout: OAMDB_MusicalPerformance_LayoutInfo;
     meta: PieceMetaInformation;
     events: MusicEvent[];
+}
+
+export interface Voice
+{
+    events: MusicEvent[];
+    isChordNamesVoice: boolean;
+}
+
+export interface MultiVoiceSingleSectionScore
+{
+    layout: OAMDB_MusicalPerformance_LayoutInfo;
+    meta: PieceMetaInformation;
+    voices: Voice[];
 }

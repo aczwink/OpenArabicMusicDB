@@ -17,18 +17,21 @@
  * */
 
 import { Dictionary, Fraction, ObjectExtensions, Of } from "@aczwink/acts-util-core";
-import { MusicEvent, MusicEventType, SingleSectionSheetMusic } from "./sheet-music";
+import { MusicEvent, MusicEventType, SingleSectionSheetMusic } from "./model/score";
 
 interface AnalysisState
 {
     currentMaqam?: string;
+    currentRhythm: string | null;
     maqamatDurations: Dictionary<Fraction>;
+    rhythmDurations: Dictionary<Fraction>;
     totalDuration: Fraction;
 }
 
 export interface AnalysisResult
 {
     maqamat: { maqamId: string; factor: number }[];
+    rhythms: { rhythmId: string; factor: number }[];
 }
 
 function AddDuration(durations: Dictionary<Fraction>, current: string | undefined, duration: Fraction)
@@ -49,11 +52,17 @@ function ProcessEvents(events: MusicEvent[], state: AnalysisState)
     {
         switch(event.type)
         {
+            case MusicEventType.Alternative:
+                for (const alt of event.alternative)
+                    ProcessEvents(alt.events, state);   
+                break;
             case MusicEventType.NotesOrRests:
                 for (const nor of event.notesOrRests)
                 {
                     state.totalDuration = state.totalDuration.Add(nor.duration);
                     AddDuration(state.maqamatDurations, state.currentMaqam, nor.duration);
+                    if(state.currentRhythm !== null)
+                        AddDuration(state.rhythmDurations, state.currentRhythm, nor.duration);
                 }
                 break;
             case MusicEventType.Repeat:
@@ -66,6 +75,9 @@ function ProcessEvents(events: MusicEvent[], state: AnalysisState)
             case MusicEventType.UpdateMaqam:
                 state.currentMaqam = event.maqamId;
                 break;
+            case MusicEventType.UpdateRhythm:
+                state.currentRhythm = event.rhythmId;
+                break;
             case MusicEventType.UpdateTempo:
             case MusicEventType.UpdateTimeSignature:
                 break;
@@ -76,7 +88,9 @@ function ProcessEvents(events: MusicEvent[], state: AnalysisState)
 export function AnalyzePerformanceReferences(performance: SingleSectionSheetMusic)
 {
     const state: AnalysisState = {
+        currentRhythm: null,
         maqamatDurations: {},
+        rhythmDurations: {},
         totalDuration: new Fraction(0, 1)
     };
     ProcessEvents(performance.events, state);
@@ -86,6 +100,10 @@ export function AnalyzePerformanceReferences(performance: SingleSectionSheetMusi
         maqamat: ObjectExtensions.Entries(state.maqamatDurations).Map(kv => ({
             maqamId: kv.key.toString(),
             factor: kv.value!.Eval() / total
-        })).ToArray()
+        })).ToArray(),
+        rhythms: ObjectExtensions.Entries(state.rhythmDurations).Map(kv => ({
+            rhythmId: kv.key.toString(),
+            factor: kv.value!.Eval() / total
+        })).ToArray(),
     });
 }

@@ -20,7 +20,7 @@ import { Accidental, NaturalNote, OctavePitch } from "@aczwink/openarabicmusicdb
 import { LilyPondNoteLanguage } from "./notes";
 import { ChordType, TimedChord } from "../model/Chord";
 import { Fraction } from "@aczwink/acts-util-core";
-import { NoteFlags } from "../model/Note";
+import { NoteFlag } from "../model/Note";
 
 export function ParseLilyPondDuration(dur: string): Fraction
 {
@@ -160,7 +160,7 @@ export function ParseLilyPondChords(notes: string, noteLanguage: LilyPondNoteLan
         const parts = element.split(":");
 
         const parsed = ParseLilyPondNote(noteLanguage, parts[0]!);
-        if(parsed.duration !== undefined)
+        if(parsed.duration !== null)
             currentDuration = parsed.duration;
 
         const createdChord: TimedChord = {
@@ -177,28 +177,28 @@ export function ParseLilyPondChords(notes: string, noteLanguage: LilyPondNoteLan
     };
 }
 
-function ParseNoteFlags(flags: string): NoteFlags
+function ParseNoteFlags(flagsString: string): NoteFlag[]
 {
-    switch(flags)
+    const flags: NoteFlag[] = [];
+
+    switch(flagsString)
     {
         case "":
-            return {
-                endSlur: false,
-                startSlur: false
-            };
+            break;
         case "(":
-            return {
-                endSlur: false,
-                startSlur: true
-            };
+            flags.push(NoteFlag.StartSlur);
+            break;
         case ")":
-            return {
-                endSlur: true,
-                startSlur: false
-            };
+            flags.push(NoteFlag.EndSlur);
+            break;
+        case "\\staccato":
+            flags.push(NoteFlag.Staccato);
+            break;
+        default:
+            throw new Error("ParseNoteFlags");
     }
 
-    throw new Error("ParseNoteFlags")
+    return flags;
 }
 
 export function ParseLilyPondNote(noteLanguage: LilyPondNoteLanguage, note: string)
@@ -223,7 +223,7 @@ export function ParseLilyPondNote(noteLanguage: LilyPondNoteLanguage, note: stri
         return delta;
     }
 
-    const match = note.match(/([a-z]+)([,']+)?([0-9]+\.*)?([()])?$/);
+    const match = note.match(/([a-z]+)([,']+)?([0-9]+\.*)?([()]|\\staccato)?$/);
     if(match === null)
         throw new Error("Couldn't parse note: " + note);
 
@@ -235,7 +235,7 @@ export function ParseLilyPondNote(noteLanguage: LilyPondNoteLanguage, note: stri
     return {
         flags: ParseNoteFlags(flagsPart ?? ""),
         pitch: ParseLilypondPitch(pitchPart!, noteLanguage),
-        duration: (durationPart === undefined) ? undefined : ParseLilyPondDuration(durationPart),
+        duration: (durationPart === undefined) ? null : ParseLilyPondDuration(durationPart),
         octaveDerivation: (octavePart === undefined) ? 0 : ParseOctaveDelta(octavePart)
     };
 }

@@ -6,8 +6,15 @@
     "additionalProperties": false,
     "properties": {
         "rhythm": {
-            "type": "string",
-            "enum": ["maqsum", "wahda_kabira"]
+            "oneOf": [
+                {
+                    "type": "null"
+                },
+                {
+                    "type": "string",
+                    "enum": ["maqsum", "wahda_kabira"]
+                }
+            ]
         }
     },
     "required": ["rhythm"]

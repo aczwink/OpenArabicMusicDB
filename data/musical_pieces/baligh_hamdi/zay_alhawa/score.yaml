@@ -1,0 +1,39 @@
+#  OpenArabicMusicDB
+#  Copyright (C) 2026 Amir Czwink (amir130@hotmail.de)
+  
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU Affero General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+  
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU Affero General Public License for more details.
+ 
+#  You should have received a copy of the GNU Affero General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#TODO: finish
+layout:
+  globalStaffSize: 20
+sections:
+  - melodyLanguage: arabic
+    name: main
+    events:
+      - maqam: kurdi
+        pitch: a
+      - relativePitch: a3
+      - cadenza:
+        - markup: #TODO: should yield: \mark \markup { \italic "ad lib." }
+            italics: true
+            text: ad lib.
+        - notes: |
+            la8 si' la2:fermata mi8 fa |
+            la sol16 fad32 sol8 re mi sol fa16. mi32 fa8 dod re mi la:fermata
+        - tuplet: 3/2
+          notes: si16 la sol
+        - notes: |
+            la8 sol2:fermata
+
+sectionsSequence: [main]

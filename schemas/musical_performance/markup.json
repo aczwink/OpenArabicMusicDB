@@ -1,0 +1,23 @@
+{    
+    "$schema": "https://json-schema.org/draft-07/schema#",
+    "title": "Text markup",
+    "description": "JSON Schema for text markup definitions",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "markup": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "italics": {
+                    "type": "boolean"
+                },
+                "text": {
+                    "type": "string"
+                }
+            },
+            "required": ["italics", "text"]
+        }
+    },
+    "required": ["markup"]
+}

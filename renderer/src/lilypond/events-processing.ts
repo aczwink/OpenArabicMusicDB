@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-import { MusicEvent, MusicEventType, NotesOrRestsEvent, RepeatEvent } from "../sheet-music";
+import { MusicEvent, MusicEventType, NotesOrRestsEvent, RepeatEvent } from "../model/score";
 import { ComputeDurationOfEvents, DurationToLilyPond } from "./duration";
 import { ToLilypondNote } from "./notes";
 
@@ -30,6 +30,8 @@ function MapMaqamId(maqamId: string)
 {
     switch(maqamId)
     {
+        case "hijaz_kar":
+            return "\\hijaz_kar";
         case "kurdi":
             return "\\kurd";
         case "rast":
@@ -49,8 +51,8 @@ async function GenerateCodeForRepeat(event: RepeatEvent, processor: EventProcess
         repeatType = "unfold";
     else
     {
-        const duration = ComputeDurationOfEvents(event.nestedEvents);
-        if(duration.Eval() === 1)
+        const duration = ComputeDurationOfEvents(event.nestedEvents).Eval();
+        if((duration === 1) || (duration === 2))
             repeatType = "percent";
     }
 
@@ -67,8 +69,30 @@ export async function ProcessEventsAndGenCode(event: MusicEvent | MusicEvent[], 
 
     switch(event.type)
     {
+        case MusicEventType.Alternative:
+        {
+            const codes = [];
+            for (const alt of event.alternative)
+            {
+                const code = await ProcessEventsAndGenCode(alt.events, processor);
+                codes.push("{" + code + "}");
+            }
+
+            const line = codes.join(" ");
+            return `\\alternative { ${line} }`;
+        }
+        case MusicEventType.LineBreak:
+            return "\\break";
         case MusicEventType.NotesOrRests:
             return processor.RenderNotes(event);
+        case MusicEventType.Pickup:
+        {
+            const duration = ComputeDurationOfEvents(event.events);
+            const lyDuration = DurationToLilyPond(duration);
+            const pickupCode = await ProcessEventsAndGenCode(event.events, processor);
+
+            return `\\partial ${lyDuration} ${pickupCode}`;
+        }
         case MusicEventType.Repeat:
             return GenerateCodeForRepeat(event, processor);
         case MusicEventType.SegnoRepeat:
@@ -81,9 +105,17 @@ export async function ProcessEventsAndGenCode(event: MusicEvent | MusicEvent[], 
 
             return `\\repeat segno 2 { ${repeated} \\volta 2 \\fine \\volta 1 ${following} }`;
         }
+        case MusicEventType.TextMarkup:
+        {
+            const style = event.italics ? "\\italic" : "";
+            return `\\mark \\markup { ${style} "${event.text}" }`;
+        }
         case MusicEventType.UpdateMaqam:
             const keyPitch = ToLilypondNote(event.pitch, "english");
             return `\\key ` + keyPitch + " " + MapMaqamId(event.maqamId);
+
+        case MusicEventType.UpdateRhythm:
+            return "";
 
         case MusicEventType.UpdateTempo:
             return "\\tempo " + DurationToLilyPond(event.duration) + " = " + event.tempo

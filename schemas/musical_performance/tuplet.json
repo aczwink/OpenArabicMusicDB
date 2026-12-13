@@ -1,0 +1,17 @@
+{    
+    "$schema": "https://json-schema.org/draft-07/schema#",
+    "title": "Tuplet",
+    "description": "JSON Schema for tuplet definitions",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "notes": {
+            "type": "string"
+        },
+        "tuplet": {
+            "type": "string",
+            "pattern": "^[0-9]+/[0-9]+$"
+        }
+    },
+    "required": ["notes", "tuplet"]
+}

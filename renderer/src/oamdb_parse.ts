@@ -16,11 +16,16 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import { ReadObjectFile } from "@aczwink/acts-util-node";
-import { OAMDB_SheetMusic_Document, OAMDB_SheetMusic_Event, OAMDB_SheetMusic_EventType, OAMDB_SheetMusic_LayoutInfo, OAMDB_SheetMusic_Section } from "@aczwink/openarabicmusicdb-domain";
+import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_LayoutInfo, OAMDB_MusicalPerformance_Section, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType } from "@aczwink/openarabicmusicdb-domain";
 
 interface AlternativeDefinition
 {
     alternative: { events: EventDefinition[]; }[];
+}
+
+interface CadenzaDefinition
+{
+    cadenza: EventDefinition[];
 }
 
 interface LilypondDefinition
@@ -61,12 +66,31 @@ interface TempoDefinition
     tempo: number;
 }
 
+interface TextMarkupDefinition
+{
+    markup: {
+        italics: boolean;
+        text: string;
+    };
+}
+
 interface TimeSignatureDefinition
 {
     timeSignature: string;
 }
 
-type EventDefinition = AlternativeDefinition | LilypondDefinition | MaqamDefinition | PickupDefinition | RelativePitchDefinition | RepeatDefinition | RhythmDefinition | TempoDefinition | TimeSignatureDefinition;
+interface TupletDefinition
+{
+    notes: string;
+    tuplet: string;
+}
+
+type EventDefinition = AlternativeDefinition
+    | CadenzaDefinition
+    | LilypondDefinition | MaqamDefinition | PickupDefinition | RelativePitchDefinition | RepeatDefinition | RhythmDefinition | TempoDefinition
+    | TextMarkupDefinition
+    | TimeSignatureDefinition
+    | TupletDefinition;
 
 interface SectionDefinition
 {
@@ -78,25 +102,42 @@ interface SectionDefinition
 
 interface PerformanceDefiniton
 {
-    layout: OAMDB_SheetMusic_LayoutInfo;
+    layout: OAMDB_MusicalPerformance_LayoutInfo;
     sections: SectionDefinition[];
     sectionsSequence: string[];
 }
 
-function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
+function ParseEventDefinition(def: EventDefinition): OAMDB_MusicalScore_Event
 {
     if("alternative" in def)
     {
-        //TODO: implement me
         return {
-            type: OAMDB_SheetMusic_EventType.LilyPondMusic,
-            notes: "do"
+            type: OAMDB_MusicalScore_EventType.Alternative,
+            alternatives: def.alternative.map(x => ({
+                events: x.events.map(ParseEventDefinition)
+            }))
+        };
+    }
+    else if("cadenza" in def)
+    {
+        return {
+            type: OAMDB_MusicalScore_EventType.Repeat, //TODO: cadenza
+            music: def.cadenza.map(ParseEventDefinition)
         };
     }
     else if("notes" in def)
     {
+        if("tuplet" in def)
+        {
+            //TODO: tuplet
+            return {
+                type: OAMDB_MusicalScore_EventType.Music,
+                notes: def.notes
+            };
+        }
+        
         return {
-            type: OAMDB_SheetMusic_EventType.LilyPondMusic,
+            type: OAMDB_MusicalScore_EventType.Music,
             chords: def.chords as any,
             notes: def.notes
         };
@@ -104,44 +145,51 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
     else if("maqam" in def)
     {
         return {
-            type: OAMDB_SheetMusic_EventType.UpdateMaqam,
+            type: OAMDB_MusicalScore_EventType.UpdateMaqam,
             maqamId: def.maqam,
             octavePitch: def.pitch
         };
     }
+    else if("markup" in def)
+    {
+        //TODO: markup
+        return {
+            type: OAMDB_MusicalScore_EventType.UpdateRelativePitch,
+            pitch: "a4"
+        };
+    }
     else if("pickup" in def)
     {
-        //TODO: implement me
         return {
-            type: OAMDB_SheetMusic_EventType.LilyPondMusic,
-            notes: "do"
+            type: OAMDB_MusicalScore_EventType.Pickup,
+            events: def.pickup.map(ParseEventDefinition)
         };
     }
     else if("relativePitch" in def)
     {
         return {
-            type: OAMDB_SheetMusic_EventType.UpdateRelativePitch,
+            type: OAMDB_MusicalScore_EventType.UpdateRelativePitch,
             pitch: def.relativePitch
         };
     }
     else if("repeat" in def)
     {
         return {
-            type: OAMDB_SheetMusic_EventType.Repeat,
+            type: OAMDB_MusicalScore_EventType.Repeat,
             music: def.repeat.map(ParseEventDefinition)
         };
     }
     else if("rhythm" in def)
     {
         return {
-            type: OAMDB_SheetMusic_EventType.UpdateRhythm,
+            type: OAMDB_MusicalScore_EventType.UpdateRhythm,
             rhythmId: def.rhythm
         };
     }
     else if("tempo" in def)
     {
         return {
-            type: OAMDB_SheetMusic_EventType.UpdateTempo,
+            type: OAMDB_MusicalScore_EventType.UpdateTempo,
             durationValue: def.durationValue,
             tempo: def.tempo
         };
@@ -150,23 +198,30 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_SheetMusic_Event
     {
         const parts = def.timeSignature.split("/").map(x => parseInt(x));
         return {
-            type: OAMDB_SheetMusic_EventType.UpdateTimeSignature,
+            type: OAMDB_MusicalScore_EventType.UpdateTimeSignature,
             denominator: parts[1]!,
             numerator: parts[0]!
         };
     }
 }
 
-function ParseSection(def: SectionDefinition): OAMDB_SheetMusic_Section
+function ParseSection(def: SectionDefinition): OAMDB_MusicalPerformance_Section
 {
+    if(def.chordLanguage === undefined)
+    {
+        return {
+            events: def.events.map(ParseEventDefinition),
+            melodyLanguage: def.melodyLanguage,
+        };
+    }
     return {
         events: def.events.map(ParseEventDefinition),
-        melodyLanguage: def.melodyLanguage === "lilypond-english" ? "english" : "italian",
-        chordLanguage: def.chordLanguage === "lilypond-english" ? "english" : "italian",
+        melodyLanguage: def.melodyLanguage,
+        chordLanguage: def.chordLanguage,
     };
 }
 
-export async function LoadOAMDBPerformance(filePath: string): Promise<OAMDB_SheetMusic_Document>
+export async function LoadOAMDBPerformance(filePath: string): Promise<OAMDB_MusicalPerformance_Document>
 {
     const def = await ReadObjectFile<PerformanceDefiniton>(filePath);
 

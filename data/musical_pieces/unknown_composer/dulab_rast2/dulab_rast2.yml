@@ -16,7 +16,7 @@
 
 name: دولاب Rast 2
 form: dulab
-composer: unknown #TODO
+composer: unknown
 attachments:
   - type: public
     comment: Score on C

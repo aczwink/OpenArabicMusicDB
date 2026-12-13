@@ -22,28 +22,41 @@ sections:
     events:
     - maqam: rast
       pitch: c
-    - rhythm: wahda_kabira #TODO!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     - timeSignature: 2/4
     - relativePitch: g4
     - repeat:
+      - rhythm: null
+      - notes: sol8\staccato r16 sol fa8\staccato la\staccato |
+      - rhythm: maqsum
       - notes: |
-          sol8 sol16( la) fa8( la) |
-          sol16( la sol fa) misb( re do8) |
-          re re16( fa) misb( re do sisb)
+          r16 sol8\staccato fa16 misb re do8 |
+          re8.( fa16) misb( re do sisb) |
       - alternative:
           - events:
-              - notes: do( re misb fa) sol8( do) |
+              - notes: do( re misb fa) sol( fa sol8) |
           - events:
-              - notes: do do16( re do8) sisb16( do |
+              - notes: do,8. re16 do re sisb do |
     - notes: |
-        re8) re16( misb re8) do16( re |
-        misb8) misb16( fa misb8) re16( misb |
-        fa8) fa16( sol fa8 do) |
-        sol sol16( la) fa8( la) |
-        sol16( la sol fa) misb( re do8) |
-        re8 re16( fa) misb( re do sisb) |
-        do8( sol) do( re) |
-        misb16( fa misb do) re( misb re sisb) |
+        re8. misb16 re misb do re |
+        misb8. fa16 misb fa re misb |
+        fa8. sol16 fa sol misb fa |
+        sol8. sol16 sol8\staccato do, |
+
+    - repeat:
+      - rhythm: null
+      - notes: sol'8\staccato r16 sol fa8\staccato la\staccato |
+      - rhythm: maqsum
+      - notes: |
+          r16 sol8\staccato fa16 misb re do8 |
+          re8.( fa16) misb( re do sisb) |
+      - alternative:
+          - events:
+              - notes: do( re misb fa) sol( fa sol8) |
+          - events:
+              - rhythm: wahda_kabira
+              - notes: do,8 sol do re |
+    - notes: |
+        misb do re sisb |
         do4 r |
 
 sectionsSequence: [main]

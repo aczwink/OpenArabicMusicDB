@@ -15,138 +15,182 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-import { OAMDB_RhythmDefinition, OAMDB_SheetMusic_Document, OAMDB_SheetMusic_Event, OAMDB_SheetMusic_EventType } from "@aczwink/openarabicmusicdb-domain";
-import { MusicEvent, MusicEventType, PieceMetaInformation, Section, SheetMusic } from "./sheet-music";
+import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_Section, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_RhythmDefinition, OpenArabicMusicDBJins, OpenArabicMusicDBMaqam } from "@aczwink/openarabicmusicdb-domain";
+import { MusicEvent, MusicEventType, PieceMetaInformation, Section, SheetMusic } from "./model/score";
 import { Accidental, NaturalNote, OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
 import "@aczwink/acts-util-core";
 import { LilyPondNoteLanguage } from "./lilypond/notes";
-import { FullPitch } from "./FullPitch";
+import { FullPitch } from "./model/FullPitch";
 import { ParseLilyPondChords, ParseLilyPondDuration, ParseLilyPondNote, ParseLilypondPitch } from "./lilypond/parsing";
-import { Note, NoteOrRest } from "./model/Note";
-import { ComputeIntervalBetween24TET } from "./24TET";
+import { ChordVoicing, Note, NoteFlag, NoteOrRest } from "./model/Note";
 import { Fraction } from "@aczwink/acts-util-core";
+import { NoteLanguageParser } from "./model/NoteLanguageParser";
+import { ArabicNoteLanguageParser } from "./arabic-note-language/ArabicNoteLanguageParser";
+import { OAMDB_Score_MeasureEnvironment } from "./model/OAMDB_Score_MeasureEnvironment";
+import { GetMaqamIntervals, ResolveScalePitches } from "./maqam";
+import { ResolveClosestOctave } from "./pitches";
 
 interface EvaluationContext
 {
     chordLanguage?: LilyPondNoteLanguage;
-    melodyLanguage: LilyPondNoteLanguage;
+    melodyParser: NoteLanguageParser;
 }
 
 export interface EvaluationEnvironment
 {
+    lookupJins: (jinsId: string) => Promise<OpenArabicMusicDBJins>;
+    lookupMaqam: (maqamId: string) => Promise<OpenArabicMusicDBMaqam>;
     lookupRhythm: (rhythmId: string) => Promise<OAMDB_RhythmDefinition>;
 }
 
-interface EvaluationState
+interface EvaluationState extends OAMDB_Score_MeasureEnvironment
 {
     currentDuration: Fraction;
     currentDurationChords: Fraction;
+    currentMaqam: Map<NaturalNote, Accidental>;
+    currentMeasure: {
+        accidentals: Map<NaturalNote, Accidental>;
+        duration: Fraction;
+    };
+    currentTimeSignature: Fraction;
     environment: EvaluationEnvironment;
     relativePitch: FullPitch;
 }
 
-function ResolveCorrectOctave(pitch: OctavePitch, relativeNote: FullPitch)
-{
-    const notes: FullPitch[] = [
-        {
-            ...pitch,
-            octave: relativeNote.octave
-        },
-        {
-            ...pitch,
-            octave: relativeNote.octave + 1
-        },
-        {
-            ...pitch,
-            octave: relativeNote.octave - 1,
-        }
-    ];
-
-    let best_d = Number.MAX_SAFE_INTEGER;
-    let best = notes[0]!;
-
-    for (const octaveNote of notes)
-    {
-        const real_d = ComputeIntervalBetween24TET(octaveNote, relativeNote);
-        const d = Math.abs(real_d);
-        if(d < best_d)
-        {
-            best_d = d;
-            best = octaveNote;
-        }
-    }
-
-    return best;
-}
-
-function ParseLilyPondNotes(noteLanguage: LilyPondNoteLanguage, notes: string, state: EvaluationState)
+function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state: EvaluationState)
 {
     const split = notes.trim().split(/[ \n]+/);
 
+    function* tokenize()
+    {
+        for(let i = 0; i < split.length;)
+        {
+            const element = split[i++]!;
+            if(element.startsWith("<"))
+            {
+                const parts = [element];
+
+                do
+                    parts.push(split[i]!);
+                while(!split[i++]?.includes(">"));
+
+                yield parts.join(" ");
+            }
+            else
+                yield element;
+        }
+    }
+
     const result: NoteOrRest[] = [];
-    for (const element of split)
+    const tokens = tokenize();
+    for (const element of tokens)
     {
         switch(element)
         {
             case "|":
+                if(state.currentMeasure.duration.Eval() !== 0)
+                    throw new Error("Measure validation '|' failed. Measure is underfilled: " + state.currentMeasure.duration.ToString());
                 continue;
         }
 
+        let changesMeasureDuration = true;
         const restMatch = element.match(/^r([0-9]+\.*)?$/);
         if(restMatch !== null)
         {
             const durationPart = restMatch[1];
+            if(durationPart !== undefined)
+                state.currentDuration = ParseLilyPondDuration(durationPart);
             result.push({
-                duration: (durationPart === undefined) ? state.currentDuration : ParseLilyPondDuration(durationPart)
+                duration: state.currentDuration
             });
-            continue;
+        }
+        else if(element.startsWith("<"))
+        {
+            const parsed = noteLanguageParser.ParseChordVoicing(element);
+            const voicing: ChordVoicing = {
+                duration: state.currentDuration,
+                pitches: []
+            };
+
+            let relativePitch = state.relativePitch;
+            for (const parsedPitch of parsed.pitches)
+            {
+                const acc = state.GetPitchAccidental(parsedPitch.naturalPitch);
+                const octavePitch: OctavePitch = {
+                    accidental: acc,
+                    baseNote: parsedPitch.naturalPitch
+                };
+                const resolved = ResolveClosestOctave(octavePitch, relativePitch);
+                resolved.octave += parsedPitch.octaveDerivation;
+
+                voicing.pitches.push(resolved);
+                relativePitch = resolved;
+            }
+
+            state.relativePitch = voicing.pitches.Last();
+            result.push(voicing);
+        }
+        else
+        {
+            const parsed = noteLanguageParser.ParseNote(element, state);
+            if(parsed.duration !== null)
+                state.currentDuration = parsed.duration;
+
+            const resolved = ResolveClosestOctave(parsed.pitch, state.relativePitch);
+            resolved.octave += parsed.octaveDerivation;
+            const createdNote: Note = {
+                ...resolved,
+                duration: state.currentDuration,
+                flags: parsed.flags,
+            };
+            result.push(createdNote);
+
+            state.relativePitch = createdNote;
+            if(createdNote.flags.Contains(NoteFlag.Acciaccatura))
+                changesMeasureDuration = false;
+            state.currentMeasure.accidentals.set(createdNote.baseNote, createdNote.accidental);
         }
 
-        const parsed = ParseLilyPondNote(noteLanguage, element);
-        if(parsed.duration !== undefined)
-            state.currentDuration = parsed.duration;
-
-        const resolved = ResolveCorrectOctave(parsed.pitch, state.relativePitch);
-        resolved.octave += parsed.octaveDerivation;
-        const createdNote: Note = {
-            ...resolved,
-            duration: state.currentDuration,
-            flags: parsed.flags,
-        };
-        result.push(createdNote);
-
-        state.relativePitch = createdNote;
+        if(changesMeasureDuration)
+        {
+            state.currentMeasure.duration = state.currentMeasure.duration.Add(state.currentDuration);
+            if(state.currentMeasure.duration.Eval() === state.currentTimeSignature.Eval()) //TODO: equals would be nice
+            {
+                state.currentMeasure.accidentals = new Map();
+                state.currentMeasure.duration = new Fraction(0, 1);
+            }
+            else if(state.currentMeasure.duration.Eval() > state.currentTimeSignature.Eval()) //TODO: greater than would be nice
+                throw new Error("Measure overfilled: " + state.currentMeasure.duration.ToString());
+        }
     }
 
     return result;
 }
 
-function ComputeTimeSig(rhythm: OAMDB_RhythmDefinition): Fraction
-{
-    if("note" in rhythm)
-        return new Fraction(1, rhythm.duration);
-
-    return rhythm.partitions.Values().Map(x => ComputeTimeSig(x)).Accumulate( (a, b) => a.Add(b));
-}
-
-async function QueryRhythmTimeSig(rhythmId: string, environment: EvaluationEnvironment)
-{
-    const rhythm = await environment.lookupRhythm(rhythmId);
-    if(rhythm === undefined)
-        throw new Error("Rhythm has no definition: " + rhythmId);
-
-    const result = ComputeTimeSig(rhythm);
-
-    return result;
-}
-
-async function EvaluateEvent(event: OAMDB_SheetMusic_Event, context: EvaluationContext, state: EvaluationState): Promise<MusicEvent | undefined>
+async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: EvaluationContext, state: EvaluationState): Promise<MusicEvent | undefined>
 {
     switch(event.type)
     {
-        case OAMDB_SheetMusic_EventType.LilyPondMusic:
+        case OAMDB_MusicalScore_EventType.Alternative:
+        {
+            const alts = [];
+
+            for (const x of event.alternatives)
             {
-                const parsed = ParseLilyPondNotes(context.melodyLanguage, event.notes, state);
+                alts.push({
+                    events: await EvaluateEvents(x.events, context, state)
+                });
+            }
+
+            return {
+                type: MusicEventType.Alternative,
+                alternative: alts
+            };
+        }
+
+        case OAMDB_MusicalScore_EventType.Music:
+            {
+                const parsed = ParseNotes(context.melodyParser, event.notes, state);
 
                 if(event.chords !== undefined)
                 {
@@ -169,20 +213,39 @@ async function EvaluateEvent(event: OAMDB_SheetMusic_Event, context: EvaluationC
                 };
             }
 
-        case OAMDB_SheetMusic_EventType.Repeat:
+        case OAMDB_MusicalScore_EventType.Pickup:
+            return {
+                type: MusicEventType.Pickup,
+                events: await EvaluateEvents(event.events, context, state)
+            };
+
+        case OAMDB_MusicalScore_EventType.Repeat:
             return {
                 type: MusicEventType.Repeat,
                 nestedEvents: await EvaluateEvents(event.music, context, state)
             };
 
-        case OAMDB_SheetMusic_EventType.UpdateMaqam:
+        case OAMDB_MusicalScore_EventType.UpdateMaqam:
+        {
+            const maqam = await state.environment.lookupMaqam(event.maqamId);
+            const rootJins = await state.environment.lookupJins(maqam.rootJinsId);
+            const branchingJins = await state.environment.lookupJins(maqam.branchingAjnas[0]!);
+            const maqamIntervals = GetMaqamIntervals(maqam, rootJins, branchingJins);
+            const pitch = ParseLilypondPitch(event.octavePitch, "english");
+            const pitches = ResolveScalePitches(pitch, maqamIntervals);
+
+            state.currentMaqam = new Map();
+
+            for (const pitch of pitches)
+                state.currentMaqam.set(pitch.baseNote, pitch.accidental);
+
             return {
                 type: MusicEventType.UpdateMaqam,
-                pitch: ParseLilypondPitch(event.octavePitch, "english"),
+                pitch,
                 maqamId: event.maqamId
             };
-
-        case OAMDB_SheetMusic_EventType.UpdateRelativePitch:
+        }
+        case OAMDB_MusicalScore_EventType.UpdateRelativePitch:
             {
                 const pitch = ParseLilypondPitch(event.pitch.substring(0, event.pitch.length - 1), "english");
                 state.relativePitch = {
@@ -193,22 +256,21 @@ async function EvaluateEvent(event: OAMDB_SheetMusic_Event, context: EvaluationC
             }
             return undefined;
 
-        case OAMDB_SheetMusic_EventType.UpdateRhythm:
-            const timeSig = await QueryRhythmTimeSig(event.rhythmId, state.environment);
+        case OAMDB_MusicalScore_EventType.UpdateRhythm:
             return {
-                type: MusicEventType.UpdateTimeSignature,
-                num: timeSig.num,
-                den: timeSig.den
+                type: MusicEventType.UpdateRhythm,
+                rhythmId: event.rhythmId,
             };
 
-        case OAMDB_SheetMusic_EventType.UpdateTempo:
+        case OAMDB_MusicalScore_EventType.UpdateTempo:
             return {
                 type: MusicEventType.UpdateTempo,
                 tempo: event.tempo,
                 duration: ParseLilyPondDuration(event.durationValue),
             };
 
-        case OAMDB_SheetMusic_EventType.UpdateTimeSignature:
+        case OAMDB_MusicalScore_EventType.UpdateTimeSignature:
+            state.currentTimeSignature = new Fraction(event.numerator, event.denominator);
             return {
                 type: MusicEventType.UpdateTimeSignature,
                 num: event.numerator,
@@ -217,36 +279,72 @@ async function EvaluateEvent(event: OAMDB_SheetMusic_Event, context: EvaluationC
     }
 }
 
-async function EvaluateEvents(events: OAMDB_SheetMusic_Event[], context: EvaluationContext, state: EvaluationState)
+async function EvaluateEvents(events: OAMDB_MusicalScore_Event[], context: EvaluationContext, state: EvaluationState)
 {
     const parts = await events.Values().Map(x => EvaluateEvent(x, context, state)).Async().NotUndefined().ToArray();
     return parts;
 }
 
-async function EvaluateSections(sheetMusic: OAMDB_SheetMusic_Document, state: EvaluationState)
+function CreateNoteLanguageParser(language: "arabic" | "lilypond-english" | "lilypond-italian"): NoteLanguageParser //TODO: use the named type
+{
+    switch(language)
+    {
+        case "arabic":
+            return new ArabicNoteLanguageParser;
+        case "lilypond-english":
+        case "lilypond-italian":
+            return {
+                ParseChordVoicing(element) {
+                    throw new Error("Method not implemented.");
+                },
+                ParseNote: ParseLilyPondNote.bind(undefined, (language === "lilypond-english") ? "english" : "italian")
+            };
+    }
+}
+
+function CreateEvaluationContext(section: OAMDB_MusicalPerformance_Section): EvaluationContext
+{
+    return {
+        chordLanguage: (section.chordLanguage === "lilypond-english") ? "english" : "italian",
+        melodyParser: CreateNoteLanguageParser(section.melodyLanguage),
+    };
+}
+
+async function EvaluateSections(sheetMusic: OAMDB_MusicalPerformance_Document, state: EvaluationState)
 {
     const result: Section[] = [];
     for (const section of sheetMusic.sections)
     {
         result.push({
-            events: await EvaluateEvents(section.events, section, state)
+            events: await EvaluateEvents(section.events, CreateEvaluationContext(section), state)
         });
     }
 
     return result;
 }
 
-export async function EvaluateSheetMusic(sheetMusic: OAMDB_SheetMusic_Document, meta: PieceMetaInformation, environment: EvaluationEnvironment): Promise<SheetMusic>
+export async function EvaluateSheetMusic(sheetMusic: OAMDB_MusicalPerformance_Document, meta: PieceMetaInformation, environment: EvaluationEnvironment): Promise<SheetMusic>
 {
     const state: EvaluationState = {
         currentDuration: new Fraction(1, 4),
         currentDurationChords: new Fraction(1, 4),
+        currentMaqam: new Map(),
+        currentMeasure: {
+            accidentals: new Map(),
+            duration: new Fraction(0, 1)
+        },
+        currentTimeSignature: new Fraction(4, 4),
         environment,
         relativePitch: {
             accidental: Accidental.Natural,
             baseNote: NaturalNote.C,
             octave: 4
-        }
+        },
+
+        GetPitchAccidental(pitch)
+        {
+            return this.currentMeasure.accidentals.get(pitch) ?? this.currentMaqam.get(pitch) ?? Accidental.Natural;
+        },
     };
 
     return {

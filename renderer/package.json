@@ -13,14 +13,14 @@
   "license": "AGPL-3.0",
   "dependencies": {
     "@aczwink/acts-util-core": "^1.0.1",
-    "@aczwink/openarabicmusicdb-domain": "^1.4.0"
+    "@aczwink/openarabicmusicdb-domain": "^1.5.0"
   },
   "devDependencies": {
-    "@aczwink/acts-util-node": "^1.1.1",
-    "@types/node": "^26.2.0",
+    "@aczwink/acts-util-node": "^1.1.2",
+    "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
     "nodemon": "^3.1.14",
-    "open": "^11.0.1",
+    "open": "^11.0.4",
     "typescript": "^7.0.2"
   }
 }

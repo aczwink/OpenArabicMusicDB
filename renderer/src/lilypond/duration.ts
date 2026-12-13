@@ -17,14 +17,15 @@
  * */
 
 import { Fraction } from "@aczwink/acts-util-core";
-import { MusicEvent, MusicEventType } from "../sheet-music";
+import { MusicEvent, MusicEventType } from "../model/score";
+import { NoteFlag } from "../model/Note";
 
 function ComputeDurationOfEvent(event: MusicEvent): Fraction
 {
     switch(event.type)
     {
         case MusicEventType.NotesOrRests:
-            return event.notesOrRests.Values().Map(x => x.duration).Accumulate( (a, b) => a.Add(b) );
+            return event.notesOrRests.Values().Filter(x => ("octave" in x) && !x.flags.Contains(NoteFlag.Acciaccatura)).Map(x => x.duration).Accumulate( (a, b) => a.Add(b) );
         case MusicEventType.Repeat:
             const inner = ComputeDurationOfEvents(event.nestedEvents);
             return inner.Scale(2);

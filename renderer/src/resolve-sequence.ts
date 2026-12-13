@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
-import { MusicEvent, MusicEventType, Section, SheetMusic, SingleSectionSheetMusic } from "./sheet-music";
+import { MusicEvent, MusicEventType, Section, SheetMusic, SingleSectionSheetMusic } from "./model/score";
 
 function LayoutSectionsWithDasSegnoAlFine(sections: Section[]): MusicEvent[]
 {
@@ -39,52 +39,100 @@ function LayoutSectionsWithDasSegnoAlFine(sections: Section[]): MusicEvent[]
     ];
 }
 
-export function ResolveSequence(sheetMusic: SheetMusic): SingleSectionSheetMusic
+function DoLayout(sections: Section[], sectionSequence: number[], formId: string): MusicEvent[]
 {
-    /*const groups = sheetMusic.sectionSequence.Values().GroupAdjacent(x => x.toString());
-
-    const finalSections: Section[] = [];
-    const finalSectionSequence = [];
-    for (const group of groups)
+    switch(formId)
     {
-        const sectionIndex = group[0];
-        finalSectionSequence.push(sectionIndex);
-
-        const section = sheetMusic.sections[sectionIndex];
-        if(group.length === 1)
-            finalSections.push(section);
-        else
-        {
-            finalSections.push({
-                melody: [
-                    {
-                        type: MelodyEventType.Repeat,
-                        nestedEvents: section.melody
-                    }
-                ]
-            });
-        }
+        case "longa":
+            return [
+                {
+                    type: MusicEventType.TextMarkup,
+                    text: "I",
+                    italics: false,
+                },
+                ...sections[0]!.events,
+                {
+                    type: MusicEventType.LineBreak,
+                },
+                {
+                    type: MusicEventType.TextMarkup,
+                    text: "تسليم",
+                    italics: false,
+                },
+                ...sections[1]!.events,
+                {
+                    type: MusicEventType.LineBreak,
+                },
+                {
+                    type: MusicEventType.TextMarkup,
+                    text: "II",
+                    italics: false,
+                },
+                ...sections[2]!.events,
+                {
+                    type: MusicEventType.LineBreak,
+                },
+                {
+                    type: MusicEventType.TextMarkup,
+                    text: "III",
+                    italics: false,
+                },
+                ...sections[3]!.events,
+            ];
     }
 
-    if(finalSectionSequence.Equals([0, 1, 2, 1]))
+    if(sectionSequence.Equals([0]))
     {
-        flattened = this.LayoutSectionsWithDasSegnoAlFine(finalSections);
-    }*/
-    let flattened;
-    if(sheetMusic.sectionSequence.Equals([0]))
-    {
-        flattened = sheetMusic.sections[0]!.events;
+        return sections[0]!.events;
     }
-    else if(sheetMusic.sectionSequence.Equals([0, 0, 1, 1, 2, 1]))
+    else if(sectionSequence.Equals([0, 1, 2]))
     {
-        flattened = LayoutSectionsWithDasSegnoAlFine(sheetMusic.sections);
+        return [
+            ...sections[0]!.events,
+            ...sections[1]!.events,
+            ...sections[2]!.events
+        ];
+    }
+    else if(sectionSequence.Equals([0, 1, 2, 1]))
+    {
+        return [
+            ...sections[0]!.events,
+            {
+                type: MusicEventType.SegnoRepeat,
+                repeatedEvents: sections[1]!.events,
+                fineAfterRepeat: true,
+                followingEvents: sections[2]!.events,
+            }
+        ];
+    }
+    else if(sectionSequence.Equals([0, 1, 2, 1, 3, 1]))
+    {
+        return [
+            ...sections[0]!.events,
+            {
+                type: MusicEventType.SegnoRepeat,
+                repeatedEvents: sections[1]!.events,
+                fineAfterRepeat: true,
+                followingEvents: sections[2]!.events,
+            },
+            ...sections[3]!.events,
+            ...sections[1]!.events,
+        ];
+    }
+    else if(sectionSequence.Equals([0, 0, 1, 1, 2, 1]))
+    {
+        return LayoutSectionsWithDasSegnoAlFine(sections);
     }
     else
     {
-        //console.log(sheetMusic.sectionSequence, finalSectionSequence);
-        console.log(sheetMusic.sectionSequence);
+        console.log(sectionSequence);
         throw new Error("Method not implemented.");
     }
+}
+
+export function ResolveSequence(sheetMusic: SheetMusic, formId: string): SingleSectionSheetMusic
+{
+    const flattened = DoLayout(sheetMusic.sections, sheetMusic.sectionSequence, formId);
 
     return {
         events: flattened,

@@ -33,28 +33,9 @@ text: |
   # Maqam world. Website. http://maqamworld.com/en/iqaa/wahda.php
   # Unknown. The riqq الرق. Website. https://riqq.webs.com/rhythms.htm
 definition:
-  #TODO: FIX ME
-  partitions:
-    - note: dom
-      duration: 8
-    - note: tak
-      duration: 8
-    - note: rest
-      duration: 8
-    - note: tak
-      duration: 8
-    
-    - note: dom
-      duration: 8
-    - note: rest
-      duration: 8
-    - note: tak
-      duration: 8
-    - note: rest
-      duration: 8
-  #- note: dom
-    #duration: "4."
-  #- duration: "4."
-    #note: tak
-  #- duration: 4
-    #note: tak
+  - note: dom
+    duration: "4."
+  - duration: "4."
+    note: tak
+  - duration: 4
+    note: tak

@@ -17,18 +17,28 @@
  * */
 
 import { Fraction } from "@aczwink/acts-util-core";
-import { FullPitch } from "../FullPitch";
+import { FullPitch } from "./FullPitch";
 
-export interface NoteFlags
+export interface ChordVoicing
 {
-    endSlur: boolean;
-    startSlur: boolean;
+    duration: Fraction;
+    pitches: FullPitch[];
+}
+
+export enum NoteFlag
+{
+    Acciaccatura,
+    CautionaryAccidental,
+    EndSlur,
+    Fermata,
+    StartSlur,
+    Staccato
 }
 
 export interface Note extends FullPitch
 {
     duration: Fraction;
-    flags: NoteFlags;
+    flags: NoteFlag[];
 }
 
 export interface Rest
@@ -36,4 +46,4 @@ export interface Rest
     duration: Fraction;
 }
 
-export type NoteOrRest = Note | Rest;
+export type NoteOrRest = ChordVoicing | Note | Rest;

@@ -7,10 +7,16 @@
             "$ref": "./alternative.json"
         },
         {
+            "$ref": "./cadenza.json"
+        },
+        {
             "$ref": "./lilypond.json"
         },
         {
             "$ref": "./maqam.json"
+        },
+        {
+            "$ref": "./markup.json"
         },
         {
             "$ref": "./pickup.json"
@@ -23,6 +29,9 @@
         },
         {
             "$ref": "./tempo.json"
+        },
+        {
+            "$ref": "./tuplet.json"
         },
         {
             "$ref": "./update-relative-pitch.json"

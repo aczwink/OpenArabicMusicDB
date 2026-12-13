@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import { Accidental, NaturalNote } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { FullPitch } from "./FullPitch";
+import { FullPitch } from "./model/FullPitch";
 
 export function AccidentalFrom24TET(_24tet: number): Accidental
 {
