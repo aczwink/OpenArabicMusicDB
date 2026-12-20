@@ -104,4 +104,4 @@ sections:
     name: verse
 
 #sectionsSequence: [intro, intro, refrain, refrain, verse, refrain, intro, verse, refrain, refrain] #original
-sectionsSequence: [intro, intro, refrain, refrain, verse, refrain] # simplified
+sectionsSequence: [intro, intro, refrain, refrain, verse, refrain, refrain] # simplified

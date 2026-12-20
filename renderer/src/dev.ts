@@ -19,7 +19,7 @@ import fs from "fs";
 import open from "open";
 import path from "path";
 import { ParseOctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { AccompanimentMode, AnalyzePieceCrossReferences, GenerateMIDI, RenderAsPDF } from "./main";
+import { AccompanimentMode, AnalyzePieceCrossReferences, GenerateMIDI, RenderAsPDF, RenderLyrics } from "./main";
 import { OpenArabicMusicDBDocument } from "@aczwink/openarabicmusicdb-domain";
 import dotenv from "dotenv";
 import { LoadOAMDBPerformance } from "./oamdb_parse";
@@ -41,20 +41,9 @@ export async function DevMain()
 
     const pieceInfo = {
         environment: {
-            async lookupJins(jinsId: string)
-            {
-                return db.ajnas.find(x => x.id === jinsId)!;
-            },
-
-            async lookupMaqam(maqamId: string)
-            {
-                return db.maqamat.find(x => x.id === maqamId)!;
-            },
-
-            async lookupRhythm(rhythmId: string)
-            {
-                return db.rhythms.find(x => x.id === rhythmId)?.rhythm!;
-            },
+            ajnas: db.ajnas.Values().ToDictionary(kv => kv.id, kv => kv),
+            maqamat: db.maqamat.Values().ToDictionary(kv => kv.id, kv => kv),
+            rhythms: db.rhythms.Values().ToDictionary(kv => kv.id, kv => kv.rhythm!),
         },
         meta: {
             composerName: composer.name,
@@ -65,21 +54,21 @@ export async function DevMain()
         performance: performance
     };
 
+    const lyricsPDF = await RenderLyrics(pieceInfo.meta);
+    await fs.promises.writeFile("dist/_lyrics.pdf", lyricsPDF);
+
     const analysis = await AnalyzePieceCrossReferences(pieceInfo);
     console.log(analysis);
 
     const data = await RenderAsPDF(pieceInfo, ParseOctavePitch(targetPitch));
-
     await fs.promises.writeFile("dist/_out.pdf", data);
-
-    const midData = await GenerateMIDI(pieceInfo, ParseOctavePitch(targetPitch), AccompanimentMode.PianoChordsWithRhythm);
-
-    await fs.promises.writeFile("dist/_out.mid", midData);
-    
     const absPath = path.resolve("dist/_out.pdf");
     await open(absPath, {
         wait: true
     });
+
+    const midData = await GenerateMIDI(pieceInfo, ParseOctavePitch(targetPitch), AccompanimentMode.PianoChordsWithRhythm);
+    await fs.promises.writeFile("dist/_out.mid", midData);
 }
 
 DevMain();

@@ -47,7 +47,7 @@ export interface OAMDB_MusicalScore_CadenzaEvent
 export interface OAMDB_MusicalPerformance_MusicEvent
 {
     type: OAMDB_MusicalScore_EventType.Music;
-    chords?: string;
+    chords: string | null;
     notes: string;
 }
 
@@ -61,6 +61,7 @@ export interface OAMDB_MusicalPerformance_RepeatEvent
 {
     type: OAMDB_MusicalScore_EventType.Repeat;
     music: OAMDB_MusicalScore_Event[];
+    repititionCount: number;
 }
 
 export interface OAMDB_MusicalScore_TextMarkupEvent
@@ -125,9 +126,10 @@ export type OAMDB_MusicalScore_NoteLanguage = "arabic" | "lilypond-english" | "l
 
 export interface OAMDB_MusicalPerformance_Section
 {
-    chordLanguage?: OAMDB_MusicalScore_NoteLanguage;
-    melodyLanguage: OAMDB_MusicalScore_NoteLanguage;
+    chordLanguage: OAMDB_MusicalScore_NoteLanguage | null;
     events: OAMDB_MusicalScore_Event[];
+    label: string | null;
+    melodyLanguage: OAMDB_MusicalScore_NoteLanguage;
 }
 
 export interface OAMDB_MusicalPerformance_LayoutInfo
@@ -137,7 +139,7 @@ export interface OAMDB_MusicalPerformance_LayoutInfo
     useTwoColumnsForLyrics: boolean;
 }
 
-export interface OAMDB_MusicalPerformance_Document
+export interface OAMDB_MusicalScore_Document
 {
     layout: OAMDB_MusicalPerformance_LayoutInfo;
     sections: OAMDB_MusicalPerformance_Section[];

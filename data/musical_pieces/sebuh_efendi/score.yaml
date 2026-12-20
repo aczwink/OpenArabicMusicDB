@@ -1,0 +1,237 @@
+#  OpenArabicMusicDB
+#  Copyright (C) 2026 Amir Czwink (amir130@hotmail.de)
+  
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU Affero General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+  
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU Affero General Public License for more details.
+ 
+#  You should have received a copy of the GNU Affero General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+layout:
+  globalStaffSize: 26
+sections:
+  - melodyLanguage: arabic
+    name: khana1
+    events:
+      - maqam: hijaz_kar
+        pitch: c
+      - relativePitch: e4
+      - timeSignature: 2/4
+      - repeat:
+        - notes: min8:( fa sol:)
+          tuplet: 3/2
+        - notes: la4 sin8:( |
+          tuplet: 3/2
+        - notes: sol4:) fa8:(
+          tuplet: 3/2
+        - notes: min4:) re8:(
+          tuplet: 3/2
+        - notes: do4:) do8
+          tuplet: 3/2
+        - notes: fa8:( min fa:)
+          tuplet: 3/2
+        - notes: |
+            sol4 do |
+        - notes: min,8:( fa sol:)
+          tuplet: 3/2
+        - notes: la4 sin8:( |
+          tuplet: 3/2
+        - notes: sol4:) fa8:(
+          tuplet: 3/2
+        - notes: min4:) re8:(
+          tuplet: 3/2
+        - notes: do4:)
+        - notes: sol'8:( fa sol:)
+          tuplet: 3/2
+        - notes: |
+            do,4 r |
+
+  - melodyLanguage: arabic
+    name: taslim
+    events:
+      - maqam: kurdi
+        pitch: c
+      - relativePitch: f4
+      - repeat:
+        - notes: fa8:( sol sol:)
+          tuplet: 3/2
+        - notes: sol sol sol |
+          tuplet: 3/2
+        - notes: sol sol sol
+          tuplet: 3/2
+        - notes: sol sol sol |
+          tuplet: 3/2
+        - notes: la:( sol fa:)
+          tuplet: 3/2
+        - notes: fa:( mi sol:)
+          tuplet: 3/2
+        - notes: fa2 |
+        - alternative:
+          - events:
+            - notes: mi8:( fa sol:)
+              tuplet: 3/2
+            - notes: la:( sol fa:) |
+              tuplet: 3/2
+            - notes: mi4:) re8:(
+              tuplet: 3/2
+            - notes: do4:) re8 |
+              tuplet: 3/2
+            - notes: la':( sol fa:)
+              tuplet: 3/2
+            - notes: mi4:) re8:( |
+              tuplet: 3/2
+            - notes: do4:) sol' |
+          - events:
+            - notes: mi8:( fa sol:)
+              tuplet: 3/2
+            - notes: la:( si do:) |
+              tuplet: 3/2
+            - notes: re:( do si:)
+              tuplet: 3/2
+            - notes: la:( sol fa:) |
+              tuplet: 3/2
+            - notes: mi4 re8
+              tuplet: 3/2
+            - notes: re4 do8 |
+              tuplet: 3/2
+            - notes: do4 r |
+
+  - melodyLanguage: arabic
+    name: khana2
+    events:
+      - maqam: kurdi
+        pitch: c
+      - repeat:
+        - maqam: 3ajam
+          pitch: ef
+        - repeat:
+          - notes: ren8:( mi fa:)
+            tuplet: 3/2
+          - notes: re:( mi si,:) |
+            tuplet: 3/2
+        - notes: ren8:( mi fa:)
+          tuplet: 3/2
+        - notes: la:( sol fa:) |
+          tuplet: 3/2
+        - notes: mi4 ren8:(
+          tuplet: 3/2
+        - notes: mi4:) |
+        - maqam: hijaz
+          pitch: f
+        - notes: lan8:( si do:)
+          tuplet: 3/2
+        - notes: re8:?:( do si:)
+          tuplet: 3/2
+        - notes: lan4 solb8:(
+          tuplet: 3/2
+        - notes: fa4:) mi8 |
+          tuplet: 3/2
+        - maqam: kurdi
+          pitch: c
+        - notes: mi4 re8:?
+          tuplet: 3/2
+        - notes: re4 do8 |
+          tuplet: 3/2
+        - notes: do4 r |
+      - repeat:
+        - maqam: bayati_shuri
+          pitch: g
+        - notes: re'8:( do si:)
+          tuplet: 3/2
+        - notes: lanb:( sol fa:) |
+          tuplet: 3/2
+        - notes: sol4 lanb8:(
+          tuplet: 3/2
+        - notes: si4:) do8 |
+          tuplet: 3/2
+        - notes: re8:( do si:)
+          tuplet: 3/2
+        - notes: lanb4 si8:( |
+          tuplet: 3/2
+        - notes: do4:) fa |
+        - notes: min8:( fa sol:)
+          tuplet: 3/2
+        - notes: la:?:( sol fa:) |
+          tuplet: 3/2
+        - notes: min4 re8:(
+          tuplet: 3/2
+        - notes: do4:) si8 |
+          tuplet: 3/2
+        - notes: si4 lanb8
+          tuplet: 3/2
+        - notes: lanb4 sol8 |
+          tuplet: 3/2
+        - alternative:
+          - events:
+            - notes: sol4 do |
+          - events:
+            - notes: sol4 r |
+
+  - label: تسليم 2 #TODO: right section labels
+    melodyLanguage: arabic
+    name: taslim2
+    events:
+      - maqam: kurdi
+        pitch: c
+      - relativePitch: f4
+      - repeat:
+        - notes: si8:( do do:)
+          tuplet: 3/2
+        - notes: do do do |
+          tuplet: 3/2
+        - notes: do do do
+          tuplet: 3/2
+        - notes: do do do |
+          tuplet: 3/2
+        - notes: sol:( la si:)
+          tuplet: 3/2
+        - notes: re:( do si:)
+          tuplet: 3/2
+        - notes: la:( sol fa:)
+          tuplet: 3/2
+        - notes: fa4 |
+        - notes: mi8:( fa sol:)
+          tuplet: 3/2
+        - notes: la:( si do:) |
+          tuplet: 3/2
+        - notes: re:( do si:)
+          tuplet: 3/2
+        - notes: la:( sol fa:) |
+          tuplet: 3/2
+        - notes: mi4 re8
+          tuplet: 3/2
+        - notes: re4 do8 |
+          tuplet: 3/2
+        - alternative:
+          - events:
+            - notes: do4 do' |
+          - events:
+            - notes: do,4 r |
+
+
+  - melodyLanguage: arabic
+    name: khana3
+    events:
+      - maqam: hijaz_kar
+        pitch: c
+      - repeat:
+        - times: 3 #TODO: repeat count!
+          repeat:
+          - notes: |
+              min16:( fa sol4:) sol8 |
+              la16:( sol la sin:) sol8 sol |
+        - notes: min16:( fa sol la si la sol fa:) |
+        - alternative:
+          - events:
+            - notes: min16:( fa mi re:) do8 sol' |
+          - events:
+            - notes: min16:( fa mi re:) do4 |
+
+sectionsSequence: [khana1, taslim, khana2, taslim2, khana3, taslim]

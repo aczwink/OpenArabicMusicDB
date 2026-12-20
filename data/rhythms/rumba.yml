@@ -1,5 +1,5 @@
 #  OpenArabicMusicDB
-#  Copyright (C) 2025 Amir Czwink (amir130@hotmail.de)
+#  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
   
 #  This program is free software: you can redistribute it and/or modify
 #  it under the terms of the GNU Affero General Public License as published by
@@ -37,3 +37,12 @@ text: |
   # Faisal Zedan – Derbekki Fundamentals. Method DVD at ~01:16:26. Available at: http://davidreihs.com/product/faisal-zedan-derbekki-fundamentals/
   # Maqam world. Website. http://maqamworld.com/en/iqaa/rumba.php
   # Unknown. The riqq الرق. Website. https://riqq.webs.com/rhythms.htm
+definition:
+  - note: dom
+    duration: 4
+  - duration: 4
+    note: rest
+  - note: tak
+    duration: 4
+  - note: dom
+    duration: 4

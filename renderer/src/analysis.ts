@@ -17,7 +17,7 @@
  * */
 
 import { Dictionary, Fraction, ObjectExtensions, Of } from "@aczwink/acts-util-core";
-import { MusicEvent, MusicEventType, SingleSectionSheetMusic } from "./model/score";
+import { MusicEvent, MusicEventType, SingleSectionScore } from "./model/score";
 
 interface AnalysisState
 {
@@ -85,7 +85,7 @@ function ProcessEvents(events: MusicEvent[], state: AnalysisState)
     }
 }
 
-export function AnalyzePerformanceReferences(performance: SingleSectionSheetMusic)
+export function AnalyzePerformanceReferences(performance: SingleSectionScore)
 {
     const state: AnalysisState = {
         currentRhythm: null,

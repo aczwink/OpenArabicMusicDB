@@ -19,30 +19,38 @@
 import { Accidental, NaturalNote } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
 import { ChordVoicingParsingResult, NoteLanguageParser, NoteParsingResult } from "../model/NoteLanguageParser";
 import { ParseLilyPondDuration } from "../lilypond/parsing";
-import { OAMDB_Score_MeasureEnvironment } from "../model/OAMDB_Score_MeasureEnvironment";
 import { NoteFlag } from "../model/Note";
 
 export class ArabicNoteLanguageParser implements NoteLanguageParser
 {
     public ParseChordVoicing(chordVoicing: string): ChordVoicingParsingResult
     {
-        const pitches = chordVoicing.substring(1, chordVoicing.length - 1).split(/[ ]+/);
-        const chordPitches = [];
+        const pitchEndIndex = chordVoicing.indexOf('>');
+        const boundedPitchEndIndex = (pitchEndIndex === -1) ? (chordVoicing.length - 1) : pitchEndIndex;
 
+        const pitches = chordVoicing.substring(1, boundedPitchEndIndex).split(/[ ]+/);
+        const rest = chordVoicing.substring(boundedPitchEndIndex + 1);
+
+        const chordPitches = [];
         for (const pitch of pitches)
         {
             const parsed = this.ParsePitch(pitch);
             chordPitches.push({
+                accidental: parsed.accidental,
                 naturalPitch: parsed.pitch,
                 octaveDerivation: parsed.octaveDiff
             });
         }
+
+        const result2 = this.ParseDuration(rest);
+
         return {
+            duration: (result2.duration === null) ? null : ParseLilyPondDuration(result2.duration),
             pitches: chordPitches
         };
     }
 
-    public ParseNote(note: string, env: OAMDB_Score_MeasureEnvironment): NoteParsingResult
+    public ParseNote(note: string): NoteParsingResult
     {
         const parsed = this.ParsePitch(note);
         let rest = note.substring(parsed.consumed);
@@ -53,19 +61,27 @@ export class ArabicNoteLanguageParser implements NoteLanguageParser
         const flags = this.ParseFlags(rest);
 
         return {
+            accidental: parsed.accidental,
             duration: (result2.duration === null) ? null : ParseLilyPondDuration(result2.duration),
             flags,
+            naturalPitch: parsed.pitch,
             octaveDerivation: parsed.octaveDiff,
-            pitch: {
-                accidental: parsed.accidental ?? env.GetPitchAccidental(parsed.pitch),
-                baseNote: parsed.pitch
-            }
         };
     }
 
     //Private methods
     private ParseAccidental(input: string)
     {
+        const two = input.substring(0, 2);
+        switch(two)
+        {
+            case "nb":
+                return {
+                    accidental: Accidental.HalfFlat,
+                    consumed: 2
+                };
+        }
+
         const one = input.substring(0, 1);
         switch(one)
         {
@@ -87,6 +103,7 @@ export class ArabicNoteLanguageParser implements NoteLanguageParser
         }
 
         return {
+            accidental: null,
             consumed: 0
         };
     }
@@ -117,34 +134,43 @@ export class ArabicNoteLanguageParser implements NoteLanguageParser
         };
     }
 
+    private ParseFlag(flag: string)
+    {
+        switch(flag)
+        {
+            case "(":
+                return NoteFlag.StartSlur;
+            case "[":
+                return NoteFlag.StartBeam;
+            case ")":
+                return NoteFlag.EndSlur;
+            case "]":
+                return NoteFlag.EndBeam;
+            case "!":
+                return NoteFlag.ForcedAccidental;
+            case "?":
+                return NoteFlag.CautionaryAccidental;
+            case "acciaccatura":
+                return NoteFlag.Acciaccatura;
+            case "fermata":
+                return NoteFlag.Fermata;
+            case "reverseturn":
+                return NoteFlag.ReverseTurn;
+            default:
+                throw new Error("Method not implemented5: " + flag);
+        }
+    }
+
     private ParseFlags(input: string)
     {
-        const flags: NoteFlag[] = [];
-
         if(input.length > 0)
         {
             const parts = input.substring(1).split(":");
 
-            for (const part of parts)
-            {
-                switch(part)
-                {
-                    case "?":
-                        flags.push(NoteFlag.CautionaryAccidental);
-                        break;
-                    case "acciaccatura":
-                        flags.push(NoteFlag.Acciaccatura);
-                        break;
-                    case "fermata":
-                        flags.push(NoteFlag.Fermata);
-                        break;
-                    default:
-                        throw new Error("Method not implemented5: " + part);
-                }
-            }
+            return parts.map(this.ParseFlag.bind(this));
         }
 
-        return flags;
+        return [];
     }
 
     private ParseOctaveMarker(input: string)

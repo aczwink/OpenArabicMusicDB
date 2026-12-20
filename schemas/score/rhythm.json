@@ -12,7 +12,7 @@
                 },
                 {
                     "type": "string",
-                    "enum": ["maqsum", "wahda_kabira"]
+                    "enum": ["fallahi", "fox", "malfuf", "maqsum", "rumba", "wahda_kabira", "wahda_wa_nuss"]
                 }
             ]
         }

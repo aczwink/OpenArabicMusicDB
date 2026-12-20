@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
+import { Fraction } from "@aczwink/acts-util-core";
 import { TimedChord } from "../model/Chord";
 import { NoteFlag, NoteOrRest } from "../model/Note";
 import { ChordTypeToLilyPondString } from "./chords";
@@ -27,6 +28,8 @@ function PitchFlag(flag: NoteFlag): string
     {
         case NoteFlag.CautionaryAccidental:
             return "?";
+        case NoteFlag.ForcedAccidental:
+            return "!";
         default:
             return "";
     }
@@ -47,12 +50,18 @@ function SuffixFlag(flag: NoteFlag): string
 {
     switch(flag)
     {
+        case NoteFlag.EndBeam:
+            return "]";
         case NoteFlag.EndSlur:
             return ")";
         case NoteFlag.Fermata:
             return "\\fermata";
+        case NoteFlag.ReverseTurn:
+            return "\\reverseturn";
         case NoteFlag.Staccato:
             return "\\staccato";
+        case NoteFlag.StartBeam:
+            return "[";
         case NoteFlag.StartSlur:
             return "(";
         default:
@@ -103,5 +112,9 @@ export function GenerateCodeForNote(note: NoteOrRest): string
         return FlagsToLilyPond(note.flags, PrefixFlag) + " " + ToLilypondNote(note, "english") + OctaveToString(note.octave) + FlagsToLilyPond(note.flags, PitchFlag) + DurationToLilyPond(note.duration) + FlagsToLilyPond(note.flags, SuffixFlag);
     }
 
+    if(note.duration.Eval() > 1)
+    {
+        return "R" + DurationToLilyPond(new Fraction(1, note.duration.den)) + "*" + note.duration.num;
+    }
     return "r" + DurationToLilyPond(note.duration);
 }

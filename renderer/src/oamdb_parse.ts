@@ -53,6 +53,7 @@ interface RelativePitchDefinition
 interface RepeatDefinition
 {
     repeat: EventDefinition[];
+    times?: number;
 }
 
 interface RhythmDefinition
@@ -69,7 +70,7 @@ interface TempoDefinition
 interface TextMarkupDefinition
 {
     markup: {
-        italics: boolean;
+        italics?: boolean;
         text: string;
     };
 }
@@ -96,6 +97,7 @@ interface SectionDefinition
 {
     chordLanguage?: "lilypond-english" | "lilypond-italian";
     events: EventDefinition[];
+    label?: string;
     melodyLanguage: "lilypond-english" | "lilypond-italian";
     name: string;
 }
@@ -121,18 +123,20 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_MusicalScore_Event
     else if("cadenza" in def)
     {
         return {
-            type: OAMDB_MusicalScore_EventType.Repeat, //TODO: cadenza
-            music: def.cadenza.map(ParseEventDefinition)
+            type: OAMDB_MusicalScore_EventType.Cadenza,
+            events: def.cadenza.map(ParseEventDefinition),
         };
     }
     else if("notes" in def)
     {
         if("tuplet" in def)
         {
-            //TODO: tuplet
+            const parts = def.tuplet.split("/").map(x => parseInt(x));
             return {
-                type: OAMDB_MusicalScore_EventType.Music,
-                notes: def.notes
+                type: OAMDB_MusicalScore_EventType.Tuplet,
+                notes: def.notes,
+                ratioDenominator: parts[1]!,
+                ratioNumerator: parts[0]!
             };
         }
         
@@ -152,10 +156,10 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_MusicalScore_Event
     }
     else if("markup" in def)
     {
-        //TODO: markup
         return {
-            type: OAMDB_MusicalScore_EventType.UpdateRelativePitch,
-            pitch: "a4"
+            type: OAMDB_MusicalScore_EventType.TextMarkup,
+            italics: def.markup.italics ?? false,
+            text: def.markup.text,
         };
     }
     else if("pickup" in def)
@@ -174,6 +178,7 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_MusicalScore_Event
     }
     else if("repeat" in def)
     {
+        //TODO: repeat count
         return {
             type: OAMDB_MusicalScore_EventType.Repeat,
             music: def.repeat.map(ParseEventDefinition)
@@ -207,6 +212,7 @@ function ParseEventDefinition(def: EventDefinition): OAMDB_MusicalScore_Event
 
 function ParseSection(def: SectionDefinition): OAMDB_MusicalPerformance_Section
 {
+    //TODO: label
     if(def.chordLanguage === undefined)
     {
         return {

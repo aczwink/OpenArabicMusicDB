@@ -15,6 +15,9 @@
                 "$ref": "./event.json"
             }
         },
+        "label": {
+            "type": "string"
+        },
         "melodyLanguage": {
             "type": "string",
             "enum": ["arabic", "lilypond-english", "lilypond-italian"]

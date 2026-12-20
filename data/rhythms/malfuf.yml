@@ -1,5 +1,5 @@
 #  OpenArabicMusicDB
-#  Copyright (C) 2025 Amir Czwink (amir130@hotmail.de)
+#  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
   
 #  This program is free software: you can redistribute it and/or modify
 #  it under the terms of the GNU Affero General Public License as published by
@@ -38,3 +38,10 @@ text: |
   # Maqam world. Website. http://maqamworld.com/en/iqaa/malfuf.php
   # Mohamed A. Alsiadi. Arabic rhythms. Website. http://www.alsiadi.com/Iqaa_Malfuf_2_4.html
   # Unknown. The riqq الرق. Website. https://riqq.webs.com/rhythms.htm
+definition:
+  - note: dom
+    duration: "8."
+  - duration: "8."
+    note: tak
+  - duration: 8
+    note: tak

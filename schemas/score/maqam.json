@@ -7,11 +7,11 @@
     "properties": {
         "maqam": {
             "type": "string",
-            "enum": ["hijaz_kar", "kurdi", "rast"]
+            "enum": ["3ajam", "bayati_shuri", "hijaz", "hijaz_kar", "kurdi", "rast"]
         },
         "pitch": {
             "type": "string",
-            "enum": ["a", "c", "d"]
+            "enum": ["a", "c", "d", "ef", "f", "g"]
         }
     },
     "required": ["maqam", "pitch"]

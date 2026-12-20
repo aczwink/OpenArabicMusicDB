@@ -18,7 +18,7 @@
 
 import { OctavePitch } from "./OctavePitch";
 import { OAMDB_RhythmDefinition, OAMDB_RhythmDefinition_Note, OAMDB_RhythmDefinition_Seperation } from "./rhythm";
-import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_MusicEvent, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_MusicalPerformance_RepeatEvent, OAMDB_MusicalPerformance_UpdateRhythmEvent, OAMDB_MusicalPerformance_Section, OAMDB_MusicalPerformance_UpdateRelativePitchEvent, OAMDB_MusicalPerformance_UpdateTimeSignatureEvent, OAMDB_MusicalPerformance_UpdateMaqamEvent, OAMDB_MusicalPerformance_LayoutInfo, OAMDB_MusicalPerformance_UpdateTempoEvent, OAMDB_MusicalScore_AlternativeEvent, OAMDB_MusicalScore_PickupEvent, OAMDB_MusicalScore_NoteLanguage, OAMDB_MusicalScore_CadenzaEvent, OAMDB_MusicalScore_TupletEvent, OAMDB_MusicalScore_TextMarkupEvent } from "./musical-score";
+import { OAMDB_MusicalScore_Document, OAMDB_MusicalPerformance_MusicEvent, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_MusicalPerformance_RepeatEvent, OAMDB_MusicalPerformance_UpdateRhythmEvent, OAMDB_MusicalPerformance_Section, OAMDB_MusicalPerformance_UpdateRelativePitchEvent, OAMDB_MusicalPerformance_UpdateTimeSignatureEvent, OAMDB_MusicalPerformance_UpdateMaqamEvent, OAMDB_MusicalPerformance_LayoutInfo, OAMDB_MusicalPerformance_UpdateTempoEvent, OAMDB_MusicalScore_AlternativeEvent, OAMDB_MusicalScore_PickupEvent, OAMDB_MusicalScore_NoteLanguage, OAMDB_MusicalScore_CadenzaEvent, OAMDB_MusicalScore_TupletEvent, OAMDB_MusicalScore_TextMarkupEvent } from "./musical-score";
 
 export type CountryCode = "eg" | "gr" | "iq" | "lb" | "ly" | "ps" | "sy" | "tn" | "tr" | "ye";
 
@@ -35,11 +35,6 @@ interface FileReference
     type: "external" | "private" | "public";
     contentType: string;
     uri: string;
-}
-
-export interface OpenArabicMusicDBAttachment extends FileReference
-{
-    comment: string;
 }
 
 export interface OpenArabicMusicDBDialect
@@ -75,6 +70,21 @@ export interface OpenArabicMusicDBMaqam
     text: string;
     branchingAjnas: string[];
 }
+
+interface EmbeddedScore
+{
+    type: "embedded";
+    comment: string;
+    contentType: "application/yaml";
+    score: OAMDB_MusicalScore_Document;
+}
+
+interface MusicalPieceAttachment extends FileReference
+{
+    comment: string;
+}
+
+export type OpenArabicMusicDBAttachment = EmbeddedScore | MusicalPieceAttachment;
 
 export interface OpenArabicMusicDBMusicalPiece
 {
@@ -145,7 +155,7 @@ export {
     OAMDB_RhythmDefinition_Seperation,
     OAMDB_MusicalScore_AlternativeEvent,
     OAMDB_MusicalScore_CadenzaEvent,
-    OAMDB_MusicalPerformance_Document,
+    OAMDB_MusicalScore_Document,
     OAMDB_MusicalScore_Event,
     OAMDB_MusicalScore_EventType,
     OAMDB_MusicalPerformance_LayoutInfo,

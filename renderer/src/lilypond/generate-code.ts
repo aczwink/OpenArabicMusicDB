@@ -15,17 +15,24 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-import { OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
+import { Accidental, NaturalNote, OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
 import { MultiVoiceSingleSectionScore, MusicEvent } from "../model/score";
-import { ComputeDurationOfEvents } from "./duration";
 import { ProcessEventsAndGenCode } from "./events-processing";
 import { GenerateLilyPondLyricsCode } from "./lyrics";
 import { GenerateCodeForChord, GenerateCodeForNote } from "./notes-to-string";
 import { CreateRests } from "./rest-filling";
 import { WrapInTranspose } from "./transposition";
+import { ComputeDurationOfEvent } from "./duration";
+import { Fraction, ObjectExtensions } from "@aczwink/acts-util-core";
+import { PieceEnvironment } from "../oamdb_evaluate";
+import { OpenArabicMusicDBMaqam } from "@aczwink/openarabicmusicdb-domain";
+import { GetMaqamIntervals, ResolveScalePitches } from "../maqam";
+import { MaqamIdToLilyPond } from "./maqam";
+import { GenerateLilyPondDocumentCode } from "./document";
 
 interface RealizationOptions
 {
+    env: PieceEnvironment;
     unfoldRepeats: boolean;
 }
 
@@ -46,11 +53,14 @@ async function GenerateChordModeCode(events: MusicEvent[], targetPitch: OctavePi
 {
     const code = await ProcessEventsAndGenCode(events, {
         options: state,
+        state: {
+            timeSignature: new Fraction(4, 4)
+        },
 
         RenderNotes: event => {
             if(event.chords === undefined)
             {
-                const duration = ComputeDurationOfEvents([event]);
+                const duration = ComputeDurationOfEvent(event);
                 return CreateRests(duration);
             }
             return event.chords.map(GenerateCodeForChord).join(" ");
@@ -63,21 +73,61 @@ async function GenerateMelodyCode(events: MusicEvent[], targetPitch: OctavePitch
 {
     const code = await ProcessEventsAndGenCode(events, {
         options: state,
+        state: {
+            timeSignature: new Fraction(4, 4)
+        },
 
         RenderNotes: event => event.notesOrRests.map(GenerateCodeForNote).join(" ")
     });
-    return WrapInTranspose(code, events, targetPitch);
+    const transposed = WrapInTranspose(code, events, targetPitch);
+    return `
+        \\set Staff.extraNatural = ##f
+        ${transposed}
+    `;
 }
 
-function GenerateTagLine()
+function GenerateMaqamCode(maqam: OpenArabicMusicDBMaqam, env: PieceEnvironment)
 {
-    const year = new Date().getFullYear();
-    return `\\markup { \\abs-fontsize #11 "Released as part of https://github.com/aczwink/OpenArabicMusicDB. Copyright (C) 2025-${year} Amir Czwink" }`;
+    function MapInterval(accidental: Accidental)
+    {
+        switch(accidental)
+        {
+            case Accidental.ThreeQuarterFlat:
+                return "THREE-Q-FLAT";
+            case Accidental.Flat:
+                return "FLAT";
+            case Accidental.HalfFlat:
+                return "SEMI-FLAT";
+            case Accidental.Natural:
+                return "NATURAL";
+            case Accidental.HalfSharp:
+                return "SEMI-SHARP";
+            case Accidental.Sharp:
+                return "SHARP";
+        }
+    }
+
+    const rootJins = env.ajnas[maqam.rootJinsId]!;
+    const branchingJins = env.ajnas[maqam.branchingAjnas[0]!]!;
+
+    const intervals = GetMaqamIntervals(maqam, rootJins, branchingJins);
+    const pitches = ResolveScalePitches({ accidental: Accidental.Natural, baseNote: NaturalNote.C }, intervals); //lilypond always wants scales as accidental changes with the scale based on C
+   
+    const entries = [];
+    for (const pitch of pitches)
+    {
+        const mapped = MapInterval(pitch.accidental);
+        entries.push("\t(" + entries.length + " . ," + mapped + ")");
+    }
+    
+    return MaqamIdToLilyPond(maqam.id) + " = #`(\n" + entries.join("\n") + "\n)";
 }
 
 export async function GenerateLilyPondCodeFromSheetMusic(data: MultiVoiceSingleSectionScore, targetPitch: OctavePitch, state: RealizationOptions)
 {
     const fontSize = data.layout.globalStaffSize;
+
+    const maqamat = ObjectExtensions.Values(state.env.maqamat).NotUndefined().Map(x => GenerateMaqamCode(x, state.env)).Join("\n");
 
     const staffs = [];
     let staffCounter = 0;
@@ -105,32 +155,9 @@ export async function GenerateLilyPondCodeFromSheetMusic(data: MultiVoiceSingleS
 
     const lyricsCode = data.layout.includeLyrics ? GenerateLilyPondLyricsCode(data.meta.lyrics, data.layout.useTwoColumnsForLyrics) : "";
 
-    return `
-\\version "2.26"
-\\include "arabic.ly"
-
-\\paper {
-    property-defaults.fonts.serif = "Noto Naskh Arabic"
-    property-defaults.fonts.sans = "Noto Sans Arabic"
-    property-defaults.fonts.typewriter = "Noto Kufi Arabic"
-}
-
-#(set-global-staff-size ${fontSize})
-
-
-\\markup naskh_bold = \\markup \\override #'((font-name . "Noto Naskh Arabic Bold") (font-size . 6)) \\etc
-\\markup naskh_composer = \\markup \\override #'((font-name . "Noto Naskh Arabic") (font-size . 0.5)) \\etc
-
-\\pointAndClickOff
-
-\\header
-{
-title = \\markup \\naskh_bold "${data.meta.title}"
-composer = \\markup \\naskh_composer "${data.meta.composerName}"
-tagline = ${GenerateTagLine()}
-}
-
+    const bodyCode = `
 \\language "english"
+${maqamat}
 ${stavesDefs}
 
 \\score {
@@ -143,4 +170,11 @@ ${stavesNews}
 
 ${lyricsCode}
 `;
+
+    return GenerateLilyPondDocumentCode({
+        bodyCode,
+        composerName: data.meta.composerName,
+        fontSize,
+        title: data.meta.title
+    });
 }

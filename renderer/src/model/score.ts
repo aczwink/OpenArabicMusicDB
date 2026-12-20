@@ -25,12 +25,14 @@ import { OAMDB_MusicalPerformance_LayoutInfo } from "@aczwink/openarabicmusicdb-
 export enum MusicEventType
 {
     Alternative,
+    Cadenza,
     LineBreak,
     NotesOrRests,
     Pickup,
     Repeat,
     SegnoRepeat,
     TextMarkup,
+    Tuplet,
     UpdateMaqam,
     UpdateRhythm,
     UpdateTempo,
@@ -43,6 +45,12 @@ export interface AlternativeEvent
     alternative: {
         events: MusicEvent[];
     }[];
+}
+
+export interface CadenzaEvent
+{
+    type: MusicEventType.Cadenza;
+    events: MusicEvent[];
 }
 
 export interface LineBreakEvent
@@ -80,8 +88,17 @@ export interface SegnoRepeatEvent
 export interface TextMarkupEvent
 {
     type: MusicEventType.TextMarkup;
+    drawBox: boolean;
     italics: boolean;
     text: string;
+}
+
+export interface TupletEvent
+{
+    type: MusicEventType.Tuplet;
+    notesOrRests: NoteOrRest[];
+    ratioNumerator: number;
+    ratioDenominator: number;
 }
 
 export interface UpdateMaqamEvent
@@ -112,10 +129,12 @@ export interface UpdateTimeSignatureEvent
 }
 
 export type MusicEvent = AlternativeEvent
+    | CadenzaEvent
     | NotesOrRestsEvent
     | LineBreakEvent
     | PickupEvent | RepeatEvent | SegnoRepeatEvent
     | TextMarkupEvent
+    | TupletEvent
     | UpdateMaqamEvent
     | UpdateRhythmEvent | UpdateTempoEvent | UpdateTimeSignatureEvent;
 
@@ -132,7 +151,7 @@ export interface PieceMetaInformation
     title: string;
 }
 
-export interface SheetMusic
+export interface Score
 {
     layout: OAMDB_MusicalPerformance_LayoutInfo;
     meta: PieceMetaInformation;
@@ -140,7 +159,7 @@ export interface SheetMusic
     sectionSequence: number[];
 }
 
-export interface SingleSectionSheetMusic
+export interface SingleSectionScore
 {
     layout: OAMDB_MusicalPerformance_LayoutInfo;
     meta: PieceMetaInformation;

@@ -6,7 +6,7 @@
     "additionalProperties": false,
     "properties": {
         "duration": {
-            "enum": [4, "4.", 8]
+            "enum": [4, "4.", 8, "8."]
         },
         "note": {
             "type": "string",

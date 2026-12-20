@@ -15,16 +15,15 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-
-import { OctavePitch } from "@aczwink/openarabicmusicdb-domain";
 import { Fraction } from "@aczwink/acts-util-core";
-import { OAMDB_Score_MeasureEnvironment } from "./OAMDB_Score_MeasureEnvironment";
 import { NoteFlag } from "./Note";
-import { NaturalNote } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
+import { Accidental, NaturalNote } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
 
 export interface ChordVoicingParsingResult
 {
+    duration: Fraction | null;
     pitches: {
+        accidental: Accidental | null;
         naturalPitch: NaturalNote;
         octaveDerivation: number;
     }[];
@@ -32,14 +31,15 @@ export interface ChordVoicingParsingResult
 
 export interface NoteParsingResult
 {
+    accidental: Accidental | null;
     duration: Fraction | null;
     flags: NoteFlag[];
+    naturalPitch: NaturalNote;
     octaveDerivation: number;
-    pitch: OctavePitch;
 }
 
 export interface NoteLanguageParser
 {
     ParseChordVoicing(chordVoicing: string): ChordVoicingParsingResult;
-    ParseNote(note: string, env: OAMDB_Score_MeasureEnvironment): NoteParsingResult;
+    ParseNote(note: string): NoteParsingResult;
 }

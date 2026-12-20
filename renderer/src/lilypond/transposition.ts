@@ -82,13 +82,25 @@ function FindFirstNote(event: MusicEvent | MusicEvent[]): FullPitch | undefined
 
     switch(event.type)
     {
-        case MusicEventType.NotesOrRests:
-            return event.notesOrRests.find(x => "octave" in x);
+        case MusicEventType.Alternative:
+            for (const alt of event.alternative)
+            {
+                const result = FindFirstNote(alt.events);
+                if(result !== undefined)
+                    return result;
+            }
+            break;
+        case MusicEventType.Cadenza:
         case MusicEventType.Pickup:
             return FindFirstNote(event.events);
+        case MusicEventType.NotesOrRests:
+            return event.notesOrRests.find(x => "octave" in x);
         case MusicEventType.Repeat:
             return FindFirstNote(event.nestedEvents);
+
+        case MusicEventType.LineBreak:
         case MusicEventType.TextMarkup:
+        case MusicEventType.Tuplet:
         case MusicEventType.UpdateMaqam:
         case MusicEventType.UpdateRhythm:
         case MusicEventType.UpdateTempo:

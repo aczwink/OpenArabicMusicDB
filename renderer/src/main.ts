@@ -20,14 +20,17 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-import { EvaluateSheetMusic, EvaluationEnvironment } from "./oamdb_evaluate";
+import { EvaluateSheetMusic, PieceEnvironment } from "./oamdb_evaluate";
 import { MultiVoiceSingleSectionScore, MusicEvent, PieceMetaInformation, Voice } from "./model/score";
 import { ResolveSequence } from "./resolve-sequence";
 import { GenerateLilyPondCodeFromSheetMusic } from "./lilypond/generate-code";
 import { AnalyzePerformanceReferences } from "./analysis";
 import { OAMDB_MusicalPerformance_Document } from "@aczwink/openarabicmusicdb-domain";
 import { PianoChordsWithRhythmAccompanimentRenderer } from "./accompaniment/PianoChordsWithRhythmAccompanimentRenderer";
-import { HasChords } from "./lilypond/chords";
+import { FilterOutMaqamChangesInSections } from "./events-processing/FilterOutMaqamChangesInSections";
+import { FilterOutSimilarMaqamChanges } from "./events-processing/FilterOutSimilarMaqamChanges";
+import { HasChords } from "./events-processing/HasChords";
+import { GenerateLilyPondLyricsOnlyCode } from "./lilypond/lyrics";
 
 export enum AccompanimentMode
 {
@@ -38,7 +41,7 @@ export enum AccompanimentMode
 
 interface PieceInformation
 {
-    environment: EvaluationEnvironment;
+    environment: PieceEnvironment;
     meta: PieceMetaInformation;
     performance: OAMDB_MusicalPerformance_Document;
 }
@@ -101,7 +104,7 @@ export async function AnalyzePieceCrossReferences(pieceInfo: PieceInformation)
     return AnalyzePerformanceReferences(layout);
 }
 
-async function GenerateAccompaniment(events: MusicEvent[], mode: AccompanimentMode, env: EvaluationEnvironment): Promise<Voice>
+async function GenerateAccompaniment(events: MusicEvent[], mode: AccompanimentMode, env: PieceEnvironment): Promise<Voice>
 {
     switch(mode)
     {
@@ -142,6 +145,7 @@ export async function GenerateMIDI(pieceInfo: PieceInformation, targetPitch: Oct
     };
 
     const code = await GenerateLilyPondCodeFromSheetMusic(final, targetPitch, {
+        env: pieceInfo.environment,
         unfoldRepeats: true
     });
 
@@ -151,9 +155,11 @@ export async function GenerateMIDI(pieceInfo: PieceInformation, targetPitch: Oct
 export async function RenderAsPDF(pieceInfo: PieceInformation, targetPitch: OctavePitch)
 {
     const evaled = await EvaluateSheetMusic(pieceInfo.performance, pieceInfo.meta, pieceInfo.environment);
-    const layout = ResolveSequence(evaled, pieceInfo.meta.formId);
+    const filtered = FilterOutMaqamChangesInSections(evaled);
+    const layout = ResolveSequence(filtered, pieceInfo.meta.formId);
+    const filtered2 = FilterOutSimilarMaqamChanges(layout);
     //TODO: real transpose
-    const transposed = layout;
+    const transposed = filtered2;
 
     const final: MultiVoiceSingleSectionScore = {
         layout: transposed.layout,
@@ -172,8 +178,16 @@ export async function RenderAsPDF(pieceInfo: PieceInformation, targetPitch: Octa
     }
 
     const code = await GenerateLilyPondCodeFromSheetMusic(final, targetPitch, {
+        env: pieceInfo.environment,
         unfoldRepeats: false
     });
+
+    return RunLilyPond(code, "pdf");
+}
+
+export function RenderLyrics(meta: PieceMetaInformation)
+{
+    const code = GenerateLilyPondLyricsOnlyCode(meta.title, meta.composerName, meta.lyrics);
 
     return RunLilyPond(code, "pdf");
 }

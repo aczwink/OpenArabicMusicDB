@@ -16,7 +16,7 @@
                     "type": "string"
                 }
             },
-            "required": ["italics", "text"]
+            "required": ["text"]
         }
     },
     "required": ["markup"]

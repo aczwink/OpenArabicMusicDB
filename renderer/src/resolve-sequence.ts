@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
-import { MusicEvent, MusicEventType, Section, SheetMusic, SingleSectionSheetMusic } from "./model/score";
+import { MusicEvent, MusicEventType, Section, Score, SingleSectionScore } from "./model/score";
 
 function LayoutSectionsWithDasSegnoAlFine(sections: Section[]): MusicEvent[]
 {
@@ -47,6 +47,7 @@ function DoLayout(sections: Section[], sectionSequence: number[], formId: string
             return [
                 {
                     type: MusicEventType.TextMarkup,
+                    drawBox: true,
                     text: "I",
                     italics: false,
                 },
@@ -56,6 +57,7 @@ function DoLayout(sections: Section[], sectionSequence: number[], formId: string
                 },
                 {
                     type: MusicEventType.TextMarkup,
+                    drawBox: true,
                     text: "تسليم",
                     italics: false,
                 },
@@ -65,6 +67,7 @@ function DoLayout(sections: Section[], sectionSequence: number[], formId: string
                 },
                 {
                     type: MusicEventType.TextMarkup,
+                    drawBox: true,
                     text: "II",
                     italics: false,
                 },
@@ -74,10 +77,21 @@ function DoLayout(sections: Section[], sectionSequence: number[], formId: string
                 },
                 {
                     type: MusicEventType.TextMarkup,
+                    drawBox: true,
                     text: "III",
                     italics: false,
                 },
                 ...sections[3]!.events,
+                {
+                    type: MusicEventType.LineBreak,
+                },
+                {
+                    type: MusicEventType.TextMarkup,
+                    drawBox: true,
+                    text: "IV",
+                    italics: false,
+                },
+                ...sections[4]!.events,
             ];
     }
 
@@ -119,7 +133,7 @@ function DoLayout(sections: Section[], sectionSequence: number[], formId: string
             ...sections[1]!.events,
         ];
     }
-    else if(sectionSequence.Equals([0, 0, 1, 1, 2, 1]))
+    else if(sectionSequence.Equals([0, 0, 1, 1, 2, 1, 1]))
     {
         return LayoutSectionsWithDasSegnoAlFine(sections);
     }
@@ -130,7 +144,7 @@ function DoLayout(sections: Section[], sectionSequence: number[], formId: string
     }
 }
 
-export function ResolveSequence(sheetMusic: SheetMusic, formId: string): SingleSectionSheetMusic
+export function ResolveSequence(sheetMusic: Score, formId: string): SingleSectionScore
 {
     const flattened = DoLayout(sheetMusic.sections, sheetMusic.sectionSequence, formId);
 

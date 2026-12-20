@@ -35,21 +35,21 @@ text: |
   # Maqam world. Website. http://maqamworld.com/en/iqaa/maqsum.php
   # Mohamed A. Alsiadi. Arabic rhythms. Website. http://www.alsiadi.com/Iqaa_Maqsum8_8.html
 definition:
-  - partitions:
-    - - note: dom
-        duration: 8
-      - note: tak
-        duration: 8
-      - note: rest
-        duration: 8
-      - note: tak
-        duration: 8
+  partitions:
+  - - note: dom
+      duration: 8
+    - note: tak
+      duration: 8
+    - note: rest
+      duration: 8
+    - note: tak
+      duration: 8
 
-    - - note: dom
-        duration: 8
-      - note: rest
-        duration: 8
-      - note: tak
-        duration: 8
-      - note: rest
-        duration: 8
+  - - note: dom
+      duration: 8
+    - note: rest
+      duration: 8
+    - note: tak
+      duration: 8
+    - note: rest
+      duration: 8

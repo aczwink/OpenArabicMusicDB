@@ -15,30 +15,20 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
+import { Fraction } from "@aczwink/acts-util-core";
 import { MusicEvent, MusicEventType, NotesOrRestsEvent, RepeatEvent } from "../model/score";
 import { ComputeDurationOfEvents, DurationToLilyPond } from "./duration";
 import { ToLilypondNote } from "./notes";
+import { MaqamIdToLilyPond } from "./maqam";
 
 interface EventProcessor
 {
     readonly options: { unfoldRepeats: boolean };
+    state: { //TODO: this is only internally used
+        timeSignature: Fraction;
+    };
 
     RenderNotes(event: NotesOrRestsEvent): string;
-}
-
-function MapMaqamId(maqamId: string)
-{
-    switch(maqamId)
-    {
-        case "hijaz_kar":
-            return "\\hijaz_kar";
-        case "kurdi":
-            return "\\kurd";
-        case "rast":
-            return "\\rast";
-        default:
-            throw new Error("Can't map maqam: " + maqamId);
-    }
 }
 
 async function GenerateCodeForRepeat(event: RepeatEvent, processor: EventProcessor)
@@ -51,8 +41,8 @@ async function GenerateCodeForRepeat(event: RepeatEvent, processor: EventProcess
         repeatType = "unfold";
     else
     {
-        const duration = ComputeDurationOfEvents(event.nestedEvents).Eval();
-        if((duration === 1) || (duration === 2))
+        const duration = ComputeDurationOfEvents(event.nestedEvents);
+        if( duration.Equals(processor.state.timeSignature.Scale(1)) || duration.Equals(processor.state.timeSignature.Scale(2)) ) //TODO: time signature is not reduced
             repeatType = "percent";
     }
 
@@ -81,6 +71,14 @@ export async function ProcessEventsAndGenCode(event: MusicEvent | MusicEvent[], 
             const line = codes.join(" ");
             return `\\alternative { ${line} }`;
         }
+
+        case MusicEventType.Cadenza:
+        {
+            const code = await ProcessEventsAndGenCode(event.events, processor);
+            
+            return `\\cadenzaOn ${code} \\cadenzaOff`;
+        }
+
         case MusicEventType.LineBreak:
             return "\\break";
         case MusicEventType.NotesOrRests:
@@ -103,16 +101,36 @@ export async function ProcessEventsAndGenCode(event: MusicEvent | MusicEvent[], 
             if(!event.fineAfterRepeat)
                 throw new Error("not implemented"); //need example
 
+            if(processor.options.unfoldRepeats)
+                return `${repeated} ${following} ${repeated}`;
+            
             return `\\repeat segno 2 { ${repeated} \\volta 2 \\fine \\volta 1 ${following} }`;
         }
         case MusicEventType.TextMarkup:
         {
-            const style = event.italics ? "\\italic" : "";
-            return `\\mark \\markup { ${style} "${event.text}" }`;
+            const style = [];
+
+            if(event.drawBox)
+                style.push("\\override #'(box-padding . 0.25) \\box");
+            if(event.italics)
+                style.push("\\italic");
+
+            const styleLine = style.join(" ");
+            return `\\mark \\markup { ${styleLine} "${event.text}" }`;
         }
+
+        case MusicEventType.Tuplet:
+        {
+            const rendered = processor.RenderNotes({
+                notesOrRests: event.notesOrRests,
+                type: MusicEventType.NotesOrRests
+            });
+            return `\\tuplet ${event.ratioNumerator}/${event.ratioDenominator} { ${rendered} } `;
+        }
+
         case MusicEventType.UpdateMaqam:
             const keyPitch = ToLilypondNote(event.pitch, "english");
-            return `\\key ` + keyPitch + " " + MapMaqamId(event.maqamId);
+            return `\\key ` + keyPitch + " \\" + MaqamIdToLilyPond(event.maqamId);
 
         case MusicEventType.UpdateRhythm:
             return "";
@@ -121,6 +139,7 @@ export async function ProcessEventsAndGenCode(event: MusicEvent | MusicEvent[], 
             return "\\tempo " + DurationToLilyPond(event.duration) + " = " + event.tempo
 
         case MusicEventType.UpdateTimeSignature:
+            processor.state.timeSignature = new Fraction(event.num, event.den);
             return `\\time ${event.num}/${event.den}`;
     }
 }

@@ -16,9 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
-import { Accidental, NaturalNote } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
-
-export interface OAMDB_Score_MeasureEnvironment
+export function MaqamIdToLilyPond(maqamId: string)
 {
-    GetPitchAccidental(pitch: NaturalNote): Accidental;
+    return "maqam" + maqamId.ReplaceAll("_", "").ReplaceAll("3", "Z");
 }

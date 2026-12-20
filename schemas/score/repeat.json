@@ -10,6 +10,10 @@
             "items": {
                 "$ref": "./event.json"
             }
+        },
+        "times": {
+            "type": "integer",
+            "minimum": 2
         }
     },
     "required": ["repeat"]

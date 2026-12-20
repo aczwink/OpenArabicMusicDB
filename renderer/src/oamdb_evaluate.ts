@@ -15,18 +15,17 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_Section, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_RhythmDefinition, OpenArabicMusicDBJins, OpenArabicMusicDBMaqam } from "@aczwink/openarabicmusicdb-domain";
-import { MusicEvent, MusicEventType, PieceMetaInformation, Section, SheetMusic } from "./model/score";
+import { OAMDB_MusicalPerformance_Document, OAMDB_MusicalPerformance_Section, OAMDB_MusicalScore_Event, OAMDB_MusicalScore_EventType, OAMDB_MusicalScore_NoteLanguage, OAMDB_RhythmDefinition, OpenArabicMusicDBJins, OpenArabicMusicDBMaqam } from "@aczwink/openarabicmusicdb-domain";
+import { MusicEvent, MusicEventType, PieceMetaInformation, Section, Score } from "./model/score";
 import { Accidental, NaturalNote, OctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
 import "@aczwink/acts-util-core";
 import { LilyPondNoteLanguage } from "./lilypond/notes";
 import { FullPitch } from "./model/FullPitch";
 import { ParseLilyPondChords, ParseLilyPondDuration, ParseLilyPondNote, ParseLilypondPitch } from "./lilypond/parsing";
 import { ChordVoicing, Note, NoteFlag, NoteOrRest } from "./model/Note";
-import { Fraction } from "@aczwink/acts-util-core";
+import { Dictionary, Fraction } from "@aczwink/acts-util-core";
 import { NoteLanguageParser } from "./model/NoteLanguageParser";
 import { ArabicNoteLanguageParser } from "./arabic-note-language/ArabicNoteLanguageParser";
-import { OAMDB_Score_MeasureEnvironment } from "./model/OAMDB_Score_MeasureEnvironment";
 import { GetMaqamIntervals, ResolveScalePitches } from "./maqam";
 import { ResolveClosestOctave } from "./pitches";
 
@@ -36,14 +35,14 @@ interface EvaluationContext
     melodyParser: NoteLanguageParser;
 }
 
-export interface EvaluationEnvironment
+export interface PieceEnvironment
 {
-    lookupJins: (jinsId: string) => Promise<OpenArabicMusicDBJins>;
-    lookupMaqam: (maqamId: string) => Promise<OpenArabicMusicDBMaqam>;
-    lookupRhythm: (rhythmId: string) => Promise<OAMDB_RhythmDefinition>;
+    ajnas: Dictionary<OpenArabicMusicDBJins>;
+    maqamat: Dictionary<OpenArabicMusicDBMaqam>;
+    rhythms: Dictionary<OAMDB_RhythmDefinition>;
 }
 
-interface EvaluationState extends OAMDB_Score_MeasureEnvironment
+interface EvaluationState
 {
     currentDuration: Fraction;
     currentDurationChords: Fraction;
@@ -53,11 +52,14 @@ interface EvaluationState extends OAMDB_Score_MeasureEnvironment
         duration: Fraction;
     };
     currentTimeSignature: Fraction;
-    environment: EvaluationEnvironment;
+    environment: PieceEnvironment;
+    inCadenza: boolean;
     relativePitch: FullPitch;
+
+    GetPitchAccidental(pitch: NaturalNote): Accidental;
 }
 
-function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state: EvaluationState)
+function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state: EvaluationState, timeScale: Fraction)
 {
     const split = notes.trim().split(/[ \n]+/);
 
@@ -107,6 +109,9 @@ function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state
         else if(element.startsWith("<"))
         {
             const parsed = noteLanguageParser.ParseChordVoicing(element);
+            if(parsed.duration !== null)
+                state.currentDuration = parsed.duration;
+
             const voicing: ChordVoicing = {
                 duration: state.currentDuration,
                 pitches: []
@@ -115,7 +120,7 @@ function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state
             let relativePitch = state.relativePitch;
             for (const parsedPitch of parsed.pitches)
             {
-                const acc = state.GetPitchAccidental(parsedPitch.naturalPitch);
+                const acc = parsedPitch.accidental ?? state.GetPitchAccidental(parsedPitch.naturalPitch);
                 const octavePitch: OctavePitch = {
                     accidental: acc,
                     baseNote: parsedPitch.naturalPitch
@@ -125,18 +130,20 @@ function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state
 
                 voicing.pitches.push(resolved);
                 relativePitch = resolved;
+                state.currentMeasure.accidentals.set(resolved.baseNote, resolved.accidental);
             }
 
-            state.relativePitch = voicing.pitches.Last();
+            state.relativePitch = voicing.pitches[0]!;
             result.push(voicing);
         }
         else
         {
-            const parsed = noteLanguageParser.ParseNote(element, state);
+            const parsed = noteLanguageParser.ParseNote(element);
             if(parsed.duration !== null)
                 state.currentDuration = parsed.duration;
 
-            const resolved = ResolveClosestOctave(parsed.pitch, state.relativePitch);
+            const acc = parsed.accidental ?? state.GetPitchAccidental(parsed.naturalPitch);
+            const resolved = ResolveClosestOctave({ accidental: acc, baseNote: parsed.naturalPitch }, state.relativePitch);
             resolved.octave += parsed.octaveDerivation;
             const createdNote: Note = {
                 ...resolved,
@@ -146,20 +153,22 @@ function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state
             result.push(createdNote);
 
             state.relativePitch = createdNote;
-            if(createdNote.flags.Contains(NoteFlag.Acciaccatura))
+            if(state.inCadenza || createdNote.flags.Contains(NoteFlag.Acciaccatura))
                 changesMeasureDuration = false;
             state.currentMeasure.accidentals.set(createdNote.baseNote, createdNote.accidental);
         }
 
         if(changesMeasureDuration)
         {
-            state.currentMeasure.duration = state.currentMeasure.duration.Add(state.currentDuration);
-            if(state.currentMeasure.duration.Eval() === state.currentTimeSignature.Eval()) //TODO: equals would be nice
+            const delta = new Fraction(state.currentDuration.num * timeScale.num, state.currentDuration.den * timeScale.den); //TODO: implement multiply
+
+            state.currentMeasure.duration = state.currentMeasure.duration.Add(delta);
+            if(state.currentMeasure.duration.Equals(state.currentTimeSignature))
             {
                 state.currentMeasure.accidentals = new Map();
                 state.currentMeasure.duration = new Fraction(0, 1);
             }
-            else if(state.currentMeasure.duration.Eval() > state.currentTimeSignature.Eval()) //TODO: greater than would be nice
+            else if(state.currentMeasure.duration.IsGreaterThan(state.currentTimeSignature))
                 throw new Error("Measure overfilled: " + state.currentMeasure.duration.ToString());
         }
     }
@@ -167,7 +176,7 @@ function ParseNotes(noteLanguageParser: NoteLanguageParser, notes: string, state
     return result;
 }
 
-async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: EvaluationContext, state: EvaluationState): Promise<MusicEvent | undefined>
+function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: EvaluationContext, state: EvaluationState): MusicEvent | undefined
 {
     switch(event.type)
     {
@@ -178,7 +187,7 @@ async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: Evaluatio
             for (const x of event.alternatives)
             {
                 alts.push({
-                    events: await EvaluateEvents(x.events, context, state)
+                    events: EvaluateEvents(x.events, context, state)
                 });
             }
 
@@ -188,9 +197,21 @@ async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: Evaluatio
             };
         }
 
+        case OAMDB_MusicalScore_EventType.Cadenza:
+        {
+            state.inCadenza = true;
+            const events = EvaluateEvents(event.events, context, state);
+            state.inCadenza = false;
+
+            return {
+                type: MusicEventType.Cadenza,
+                events
+            };
+        }
+
         case OAMDB_MusicalScore_EventType.Music:
             {
-                const parsed = ParseNotes(context.melodyParser, event.notes, state);
+                const parsed = ParseNotes(context.melodyParser, event.notes, state, new Fraction(1, 1));
 
                 if(event.chords !== undefined)
                 {
@@ -216,20 +237,39 @@ async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: Evaluatio
         case OAMDB_MusicalScore_EventType.Pickup:
             return {
                 type: MusicEventType.Pickup,
-                events: await EvaluateEvents(event.events, context, state)
+                events: EvaluateEvents(event.events, context, state)
             };
 
         case OAMDB_MusicalScore_EventType.Repeat:
             return {
                 type: MusicEventType.Repeat,
-                nestedEvents: await EvaluateEvents(event.music, context, state)
+                nestedEvents: EvaluateEvents(event.music, context, state)
             };
+
+        case OAMDB_MusicalScore_EventType.TextMarkup:
+            return {
+                type: MusicEventType.TextMarkup,
+                drawBox: false,
+                italics: event.italics,
+                text: event.text
+            };
+
+        case OAMDB_MusicalScore_EventType.Tuplet:
+        {
+            const parsed = ParseNotes(context.melodyParser, event.notes, state, new Fraction(event.ratioDenominator, event.ratioNumerator));
+            return {
+                type: MusicEventType.Tuplet,
+                notesOrRests: parsed,
+                ratioDenominator: event.ratioDenominator,
+                ratioNumerator: event.ratioNumerator
+            };
+        }
 
         case OAMDB_MusicalScore_EventType.UpdateMaqam:
         {
-            const maqam = await state.environment.lookupMaqam(event.maqamId);
-            const rootJins = await state.environment.lookupJins(maqam.rootJinsId);
-            const branchingJins = await state.environment.lookupJins(maqam.branchingAjnas[0]!);
+            const maqam = state.environment.maqamat[event.maqamId]!;
+            const rootJins = state.environment.ajnas[maqam.rootJinsId]!;
+            const branchingJins = state.environment.ajnas[maqam.branchingAjnas[0]!]!;
             const maqamIntervals = GetMaqamIntervals(maqam, rootJins, branchingJins);
             const pitch = ParseLilypondPitch(event.octavePitch, "english");
             const pitches = ResolveScalePitches(pitch, maqamIntervals);
@@ -271,6 +311,7 @@ async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: Evaluatio
 
         case OAMDB_MusicalScore_EventType.UpdateTimeSignature:
             state.currentTimeSignature = new Fraction(event.numerator, event.denominator);
+            state.currentTimeSignature = state.currentTimeSignature.Scale(1); //TODO: because the new fraction does not reduce, the equals does not work any,ore
             return {
                 type: MusicEventType.UpdateTimeSignature,
                 num: event.numerator,
@@ -279,13 +320,13 @@ async function EvaluateEvent(event: OAMDB_MusicalScore_Event, context: Evaluatio
     }
 }
 
-async function EvaluateEvents(events: OAMDB_MusicalScore_Event[], context: EvaluationContext, state: EvaluationState)
+function EvaluateEvents(events: OAMDB_MusicalScore_Event[], context: EvaluationContext, state: EvaluationState)
 {
-    const parts = await events.Values().Map(x => EvaluateEvent(x, context, state)).Async().NotUndefined().ToArray();
+    const parts = events.Values().Map(x => EvaluateEvent(x, context, state)).NotUndefined().ToArray();
     return parts;
 }
 
-function CreateNoteLanguageParser(language: "arabic" | "lilypond-english" | "lilypond-italian"): NoteLanguageParser //TODO: use the named type
+function CreateNoteLanguageParser(language: OAMDB_MusicalScore_NoteLanguage): NoteLanguageParser
 {
     switch(language)
     {
@@ -323,7 +364,8 @@ async function EvaluateSections(sheetMusic: OAMDB_MusicalPerformance_Document, s
     return result;
 }
 
-export async function EvaluateSheetMusic(sheetMusic: OAMDB_MusicalPerformance_Document, meta: PieceMetaInformation, environment: EvaluationEnvironment): Promise<SheetMusic>
+//TODO: this should move to builder
+export async function EvaluateSheetMusic(sheetMusic: OAMDB_MusicalPerformance_Document, meta: PieceMetaInformation, environment: PieceEnvironment): Promise<Score>
 {
     const state: EvaluationState = {
         currentDuration: new Fraction(1, 4),
@@ -335,6 +377,7 @@ export async function EvaluateSheetMusic(sheetMusic: OAMDB_MusicalPerformance_Do
         },
         currentTimeSignature: new Fraction(4, 4),
         environment,
+        inCadenza: false,
         relativePitch: {
             accidental: Accidental.Natural,
             baseNote: NaturalNote.C,

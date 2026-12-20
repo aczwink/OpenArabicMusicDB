@@ -29,8 +29,12 @@ export enum NoteFlag
 {
     Acciaccatura,
     CautionaryAccidental,
+    EndBeam,
     EndSlur,
     Fermata,
+    ForcedAccidental,
+    ReverseTurn,
+    StartBeam,
     StartSlur,
     Staccato
 }

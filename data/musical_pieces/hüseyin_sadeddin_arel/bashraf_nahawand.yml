@@ -24,4 +24,8 @@ attachments:
     comment: Sheet music on C
     contentType: image/heic
     uri: /pieces/bashraf_nahawand.HEIC
+  - type: private
+    comment: Sheet music on G
+    contentType: image/heic
+    uri: /pieces/bashraf_nahawand_G.HEIC
 text: ""

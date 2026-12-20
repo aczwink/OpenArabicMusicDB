@@ -19,17 +19,19 @@
 import { OAMDB_RhythmDefinition, OAMDB_RhythmDefinition_Note, OctavePitch } from "@aczwink/openarabicmusicdb-domain";
 import { ChordType, TimedChord } from "../model/Chord";
 import { MusicEvent, MusicEventType } from "../model/score";
-import { EvaluationEnvironment } from "../oamdb_evaluate";
+import { PieceEnvironment } from "../oamdb_evaluate";
 import { NoteOrRest } from "../model/Note";
 import { Fraction } from "@aczwink/acts-util-core";
 import { ExtendScale, GetMaqamIntervals, ResolveScalePitches } from "../maqam";
 import { FullPitch } from "../model/FullPitch";
 import { ComputeIntervalBetween24TET } from "../24TET";
 import { ResolveClosestOctave } from "../pitches";
+import { Accidental, NaturalNote } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
+import { ComputeDurationOfEvent } from "../lilypond/duration";
 
 export class PianoChordsWithRhythmAccompanimentRenderer
 {
-    constructor(private env: EvaluationEnvironment)
+    constructor(private env: PieceEnvironment)
     {
         this.currentRhythmDuration = new Fraction(0, 1);
         this.lastRoot = null;
@@ -51,7 +53,7 @@ export class PianoChordsWithRhythmAccompanimentRenderer
         let offset = new Fraction(0, 1);
         for (const note of this.rhythm)
         {
-            if(offset.Eval() >= this.currentRhythmDuration.Eval()) //TODO: want is greater than
+            if(offset.Eval() >= this.currentRhythmDuration.Eval()) //TODO: want is greater than or equal
                 return note;
 
             offset = offset.Add(this.MapRhythmDuration(note.duration));
@@ -63,21 +65,10 @@ export class PianoChordsWithRhythmAccompanimentRenderer
 
     private FlattenRhythm(rhythm: OAMDB_RhythmDefinition): OAMDB_RhythmDefinition_Note[]
     {
-        //TODO: fix me
         if(Array.isArray(rhythm))
-        {
-            const r = rhythm as any[];
-            const res = r.Values().Map(this.FlattenRhythm.bind(this)).ToArray() as any;
-            return res[0];
-        }
-        else if("partitions" in rhythm)
-        {
-            const r = rhythm.partitions as unknown as any[];
-            return r.Values().Map(x => x.Values()).Flatten().ToArray() as any;
-        }
-
-        console.log(rhythm);
-        throw new Error("asd");
+            return rhythm;
+        
+        return (rhythm.partitions as unknown as OAMDB_RhythmDefinition_Note[][]).Values().Map(x => x.Values()).Flatten().ToArray(); //TODO: FIX THIS
     }
 
     private GenerateChordVoicing(chord: TimedChord): FullPitch[]
@@ -137,6 +128,12 @@ export class PianoChordsWithRhythmAccompanimentRenderer
                     const pitch = ResolveClosestOctave(chord.root, this.lastRoot);
                     this.lastRoot = pitch;
                 }
+
+                const d = ComputeIntervalBetween24TET(this.lastRoot, { accidental: Accidental.Natural, baseNote: NaturalNote.G, octave: 3});
+                if(d <= 0)
+                    this.lastRoot.octave--;
+                if(this.lastRoot.octave < 2)
+                    this.lastRoot.octave = 2;
 
                 return {
                     ...this.lastRoot,
@@ -211,12 +208,23 @@ export class PianoChordsWithRhythmAccompanimentRenderer
     {
         switch(event.type)
         {
+            case MusicEventType.Alternative:
+                return {
+                    type: MusicEventType.Alternative,
+                    alternative: await event.alternative.Values().Map(async x => ({ events: await this.ProcessEvents(x.events) })).PromiseAll()
+                };
+
             case MusicEventType.NotesOrRests:
                 if(event.chords)
                     return this.ProcessChords(event.chords);
+
                 return {
                     type: MusicEventType.NotesOrRests,
-                    notesOrRests: event.notesOrRests
+                    notesOrRests: [
+                        {
+                            duration: ComputeDurationOfEvent(event)
+                        }
+                    ]
                 };
             case MusicEventType.Repeat:
                 return {
@@ -230,11 +238,12 @@ export class PianoChordsWithRhythmAccompanimentRenderer
                     followingEvents: await this.ProcessEvents(event.followingEvents),
                     repeatedEvents: await this.ProcessEvents(event.repeatedEvents),
                 };
+
             case MusicEventType.UpdateMaqam:
             {
-                const maqam = await this.env.lookupMaqam(event.maqamId);
-                const rootJins = await this.env.lookupJins(maqam.rootJinsId);
-                const branchingJins = await this.env.lookupJins(maqam.branchingAjnas[0]!);
+                const maqam = this.env.maqamat[event.maqamId]!;
+                const rootJins = this.env.ajnas[maqam.rootJinsId]!;
+                const branchingJins = this.env.ajnas[maqam.branchingAjnas[0]!]!;
                 const maqamIntervals = GetMaqamIntervals(maqam, rootJins, branchingJins);
                 this.maqamPitches = ResolveScalePitches(event.pitch, ExtendScale(maqamIntervals, 4));
 
@@ -242,16 +251,26 @@ export class PianoChordsWithRhythmAccompanimentRenderer
             }
             case MusicEventType.UpdateRhythm:
             {
-                const rhythm = await this.env.lookupRhythm(event.rhythmId);
+                const rhythm = this.env.rhythms[event.rhythmId];
                 if(rhythm === undefined)
                     throw new Error("Rhythm has no definition: " + event.rhythmId);
                 this.rhythm = this.FlattenRhythm(rhythm);
 
                 return event;
             }
+
+            case MusicEventType.LineBreak:
+            case MusicEventType.TextMarkup:
             case MusicEventType.UpdateTempo:
             case MusicEventType.UpdateTimeSignature:
                 return event;
+
+            //not implemented
+            case MusicEventType.Cadenza:
+                return {
+                    type: MusicEventType.NotesOrRests,
+                    notesOrRests: []
+                };
         }
         console.log(event);
         throw new Error("Method not implemented.");

@@ -25,15 +25,32 @@ sections:
         pitch: a
       - relativePitch: a3
       - cadenza:
-        - markup: #TODO: should yield: \mark \markup { \italic "ad lib." }
+        - markup:
             italics: true
             text: ad lib.
         - notes: |
-            la8 si' la2:fermata mi8 fa |
-            la sol16 fad32 sol8 re mi sol fa16. mi32 fa8 dod re mi la:fermata
+            la8:[ si':] la2:fermata mi8:[ fa:] la:[ sol16. fad32:] sol8:[ re:] mi:[ sol:] fan16.:[ mi32 fa8:] dod:[ re:] mi la,4:fermata
         - tuplet: 3/2
-          notes: si16 la sol
+          notes: si16:[ la sol
         - notes: |
-            la8 sol2:fermata
+            la8:] sol2:fermata sol'4 fa2 dod8:!:[ re:] fa:[ mi16. re32:] mi8:[ sin,:] dod:!:[ mi:] re16.:[ dod32:! re8:] don8:[ sib:] la2
+      - timeSignature: 4/4
+      - repeat:
+        - markup:
+            text: كيتار
+        - repeat:
+          - notes: re4 fa8 mi16 re mi8 mi4 la,8 |
+        - notes: re4 fa8 mi16 re mi8 mi4 do8 |
+        - markup:
+            text: الفرقة
+        - notes: do si si la la4 sol |
+        - markup:
+            text: كيتار
+        - repeat:
+          - notes: do mi8 re16 do re8 re4 sol,8 |
+        - notes: do4 mi8 re16 do re8 re4 mi'8 |
+        - markup:
+            text: الفرقة
+        - notes: fa sol mi fa re mi do16 si la8 |
 
 sectionsSequence: [main]

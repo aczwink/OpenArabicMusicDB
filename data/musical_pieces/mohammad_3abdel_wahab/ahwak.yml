@@ -1,5 +1,5 @@
 #  OpenArabicMusicDB
-#  Copyright (C) 2025 Amir Czwink (amir130@hotmail.de)
+#  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
   
 #  This program is free software: you can redistribute it and/or modify
 #  it under the terms of the GNU Affero General Public License as published by
@@ -23,7 +23,11 @@ singers: [3abd_al_halim_hafiz]
 dialect: eg
 maqamat: [] #TODO
 rhythms: [] #TODO
-attachments: [] #TODO
+attachments:
+  - comment: Sheet music on A
+    contentType: application/pdf
+    type: private
+    uri: /pieces/ahwak.pdf
 text: |
   [https://ar.wikipedia.org/wiki/%D8%A3%D9%87%D9%88%D8%A7%D9%83_(%D8%A3%D8%BA%D9%86%D9%8A%D8%A9) Arabic Wikipedia]
 lyrics: |

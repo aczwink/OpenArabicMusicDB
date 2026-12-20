@@ -49,6 +49,9 @@ function ParseEnglishPitch(pitch: string): OctavePitch
         case "d":
             base = NaturalNote.D;
             break;
+        case "e":
+            base = NaturalNote.E;
+            break;
         case "f":
             base = NaturalNote.F;
             break;
@@ -164,7 +167,7 @@ export function ParseLilyPondChords(notes: string, noteLanguage: LilyPondNoteLan
             currentDuration = parsed.duration;
 
         const createdChord: TimedChord = {
-            root: parsed.pitch,
+            root: { accidental: parsed.accidental, baseNote: parsed.naturalPitch },
             type: ParseLilyPondChordType(parts[1]),
             duration: currentDuration
         };
@@ -232,10 +235,13 @@ export function ParseLilyPondNote(noteLanguage: LilyPondNoteLanguage, note: stri
     const durationPart = match[3] as string | undefined;
     const flagsPart = match[4] as string | undefined;
 
+    const parsedPitch = ParseLilypondPitch(pitchPart!, noteLanguage);
+
     return {
-        flags: ParseNoteFlags(flagsPart ?? ""),
-        pitch: ParseLilypondPitch(pitchPart!, noteLanguage),
+        accidental: parsedPitch.accidental,
         duration: (durationPart === undefined) ? null : ParseLilyPondDuration(durationPart),
+        flags: ParseNoteFlags(flagsPart ?? ""),
+        naturalPitch: parsedPitch.baseNote,
         octaveDerivation: (octavePart === undefined) ? 0 : ParseOctaveDelta(octavePart)
     };
 }

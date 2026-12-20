@@ -22,6 +22,20 @@ import path from "path";
 import { OpenArabicMusicDBDialect, OpenArabicMusicDBDocument, OpenArabicMusicDBForm, OpenArabicMusicDBJins, OpenArabicMusicDBMaqam, OpenArabicMusicDBMusicalPiece, OpenArabicMusicDBPerson, OpenArabicMusicDBRhythm, OpenArabicMusicDBWikiArticle } from "@aczwink/openarabicmusicdb-domain";
 import YAML from 'yaml';
 import { ParseOctavePitch } from "@aczwink/openarabicmusicdb-domain/dist/OctavePitch";
+import { JSONSchemaLoader } from "./JSONSchemaLoader";
+import { MusicialPieceDefinition } from "./data-definitions";
+
+function Validate(data: any, schemaFileTitle: string, schemaLoader: JSONSchemaLoader, dataFilePath: string, failOnInvalid: boolean = true)
+{
+    const result = schemaLoader.Validate(data, schemaFileTitle);
+    if(!result)
+    {
+        if(failOnInvalid === true)
+            throw new Error(dataFilePath + " is not valid!");
+        else
+            console.log(dataFilePath, "is not valid!");
+    }
+}
 
 async function* ReadDirectoryRecursively(inputPath: string, parentPath: string): AsyncGenerator<{ filePath: string; parentPath: string; }>
 {
@@ -137,7 +151,7 @@ async function ReadMaqamat(inputPath: string, ajnas: OpenArabicMusicDBJins[])
     return result;
 }
 
-async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm[], persons: OpenArabicMusicDBPerson[])
+async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm[], persons: OpenArabicMusicDBPerson[], schemaLoader: JSONSchemaLoader)
 {
     function YearToCentury(year: number)
     {
@@ -169,11 +183,24 @@ async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm
     const result: OpenArabicMusicDBMusicalPiece[] = [];
     for await (const fileEntry of ReadDirectoryRecursively(inputPath, "/musical_pieces"))
     {
-        if(path.extname(fileEntry.filePath) !== ".yml")
+        const ext = path.extname(fileEntry.filePath);
+
+        if(ext === ".yaml")
+        {
+            const content = await fs.promises.readFile(fileEntry.filePath, "utf-8");
+            const data = YAML.parse(content);
+        
+            Validate(data, "Score.json", schemaLoader, fileEntry.filePath);
+            continue;
+        }
+
+        if(ext !== ".yml")
             continue;
 
         const content = await fs.promises.readFile(fileEntry.filePath, "utf-8");
-        const data = YAML.parse(content);
+        const data = YAML.parse(content) as MusicialPieceDefinition;
+
+        Validate(data, "OpenArabicMusicDB_Piece.json", schemaLoader, fileEntry.filePath, false);
 
         const parsed = path.parse(fileEntry.filePath);
         const form = forms.find(x => x.id === data.form)!;
@@ -190,25 +217,38 @@ async function ReadMusicalPieces(dbSrcPath: string, forms: OpenArabicMusicDBForm
                 hasPerformance = true;
         }
 
+        const pieceId = parsed.name;
+
         if(hasPerformance && (data.maqamat !== undefined))
-            throw new Error("You cannot have both, maqamat definitions and musical performances. Remove the maqamat definitions as they are deprecated. Piece: " + parsed.name);
+            throw new Error("You cannot have both, maqamat definitions and musical performances. Remove the maqamat definitions as they are deprecated. Piece: " + pieceId);
         if(hasPerformance && (data.rhythms !== undefined))
-            throw new Error("You cannot have both, rhythm definitions and musical performances. Remove the rhythm definitions as they are deprecated. Piece: " + parsed.name);
+            throw new Error("You cannot have both, rhythm definitions and musical performances. Remove the rhythm definitions as they are deprecated. Piece: " + pieceId);
+        if(form.hasLyrics)
+        {
+            if(data.dialect === undefined)
+                throw new Error("Missing dialect for piece: " + pieceId);
+            if(data.lyrics === undefined)
+                throw new Error("Missing lyrics for piece: " + pieceId);
+            if(data.singers === undefined)
+                throw new Error("Missing singers for piece: " + pieceId);
+            if(data.songWriter === undefined)
+                throw new Error("Missing songWriter for piece: " + pieceId);
+        }
         
         result.push({
             composerId: data.composer,
             formId: data.form,
-            id: parsed.name,
+            id: pieceId,
             name: data.name,
             releaseDate: FormReleaseDate(data.composer, data.releaseDate),
             text: data.text,
-            maqamat: data.maqamat?.map((x: any) => ({ maqamId: x.maqam, explanation: x.explanation })),
-            rhythms: data.rhythms?.map((x: any) => ({ rhythmId: x.rhythm, explanation: x.explanation })),
+            maqamat: data.maqamat?.map(x => ({ maqamId: x.maqam, explanation: x.explanation })) ?? [], //TODO: analysis results should go in here :)
+            rhythms: data.rhythms?.map(x => ({ rhythmId: x.rhythm, explanation: x.explanation })) ?? [], //TODO: analysis results should go in here :)
             lyrics: form.hasLyrics ? ({
-                dialectId: data.dialect,
-                singerIds: data.singers,
-                songWriterId: data.songWriter,
-                text: data.lyrics
+                dialectId: data.dialect!,
+                singerIds: data.singers!,
+                songWriterId: data.songWriter!,
+                text: data.lyrics!
             }) : undefined,
             attachments: data.attachments,
         });
@@ -303,6 +343,10 @@ async function ReadWikiArticles(inputPath: string)
 
 async function BuildDatabase(dbSrcPath: string)
 {
+    const schemaLoader = new JSONSchemaLoader("../schemas");
+    await schemaLoader.Load("OpenArabicMusicDB_Piece.json");
+    await schemaLoader.Load("Score.json");
+
     const ajnas = await ReadAjnas(dbSrcPath + "/ajnas");
     const forms = await ReadForms(dbSrcPath + "/forms");
     const persons = await ReadPersons(dbSrcPath);
@@ -313,7 +357,7 @@ async function BuildDatabase(dbSrcPath: string)
         dialects: await ReadDialects(dbSrcPath + "/dialects"),
         forms,
         maqamat: await ReadMaqamat(dbSrcPath + "/maqamat", ajnas),
-        musicalPieces: await ReadMusicalPieces(dbSrcPath, forms, persons),
+        musicalPieces: await ReadMusicalPieces(dbSrcPath, forms, persons, schemaLoader),
         persons,
         rhythms: await ReadRhythms(dbSrcPath + "/rhythms"),
     };

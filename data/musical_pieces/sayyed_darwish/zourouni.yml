@@ -1,5 +1,5 @@
 #  OpenArabicMusicDB
-#  Copyright (C) 2025 Amir Czwink (amir130@hotmail.de)
+#  Copyright (C) 2025-2026 Amir Czwink (amir130@hotmail.de)
   
 #  This program is free software: you can redistribute it and/or modify
 #  it under the terms of the GNU Affero General Public License as published by
@@ -17,7 +17,6 @@
 name: زورونى كل سـنة مرة
 form: song
 composer: sayyed_darwish
-releaseDate: "?"
 songWriter: unknown #TODO
 singers: [fairuz]
 dialect: eg
@@ -27,7 +26,11 @@ maqamat:
 rhythms:
   - rhythm: wahda_wa_nuss
     explanation: ""
-attachments: []
+attachments:
+  - comment: Sheet music on Bb
+    contentType: image/heic
+    type: private
+    uri: /pieces/zourouni.HEIC
 text: |
   [https://arz.wikipedia.org/wiki/%D8%B2%D9%88%D8%B1%D9%88%D9%86%D9%89_%D9%83%D9%84_%D8%B3%D9%80%D9%86%D9%87_%D9%85%D8%B1%D9%87 Egyptian Wikipedia]
 lyrics: |

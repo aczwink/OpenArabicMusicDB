@@ -1,0 +1,59 @@
+#  OpenArabicMusicDB
+#  Copyright (C) 2026 Amir Czwink (amir130@hotmail.de)
+  
+#  This program is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU Affero General Public License as published by
+#  the Free Software Foundation, either version 3 of the License, or
+#  (at your option) any later version.
+  
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU Affero General Public License for more details.
+ 
+#  You should have received a copy of the GNU Affero General Public License
+#  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+name: الحياة حلوة
+form: song
+composer: farid_alatrash
+releaseDate: 1949
+songWriter: ahmad_badrkhan
+singers: [farid_alatrash]
+dialect: eg
+maqamat: [] #TODO
+rhythms:
+  - explanation: The primary rhythm
+    rhythm: wahda_wa_nuss
+  - explanation: Refrain, excluding the first sung one
+    rhythm: fallahi
+attachments:
+  - type: private
+    comment: Sheet music on D
+    contentType: application/pdf
+    uri: /pieces/ilhayah_helwa.pdf
+text: |
+  [https://arz.wikipedia.org/wiki/%D8%A7%D9%84%D8%AD%D9%8A%D8%A7%D8%A9_%D8%AD%D9%84%D9%88%D9%87 Egyptian Wikipedia]
+lyrics: |
+  الحياة حلوه بس نفهمهـا
+  الحياة غنوه محلا انغامها
+  ارقصو و غنو و انسو همومها
+  الحيـاه حلوه
+
+  الحياه ورده للى يرعــاها
+  و الحياه مرّه واحده نحياها
+  فوزو بمتاعها و انسو أوجاعها
+  ليه نضيعها
+  دى الحياه حلوه
+
+  الحياه تضحك للّى يتبّسم
+  و اللى بيكشّر دا اللى يتألم
+  دى الحياه جنه عشها و اتهنا
+  و اوعا تستنا
+  دى الحياه حلوه
+
+  الطيور غنت غـنى وياها
+  ع الغصون حنّت للأليف جاها
+  هنى احبابك ود اصــحابــك
+  و ارضا بمنابك
+  الحياه حلوه

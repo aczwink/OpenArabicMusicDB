@@ -18,25 +18,48 @@
 
 import { Fraction } from "@aczwink/acts-util-core";
 import { MusicEvent, MusicEventType } from "../model/score";
-import { NoteFlag } from "../model/Note";
+import { NoteFlag, NoteOrRest } from "../model/Note";
 
-function ComputeDurationOfEvent(event: MusicEvent): Fraction
+function AffectsDuration(nr: NoteOrRest)
+{
+    if("octave" in nr)
+    {
+        return !nr.flags.Contains(NoteFlag.Acciaccatura);
+    }
+    return true;
+}
+
+function ComputeDurationOfEventImpl(event: MusicEvent, timeScale: Fraction): Fraction
 {
     switch(event.type)
     {
         case MusicEventType.NotesOrRests:
-            return event.notesOrRests.Values().Filter(x => ("octave" in x) && !x.flags.Contains(NoteFlag.Acciaccatura)).Map(x => x.duration).Accumulate( (a, b) => a.Add(b) );
+            const unscaled = event.notesOrRests.Values().Filter(AffectsDuration).Map(x => x.duration).Accumulate( (a, b) => a.Add(b) );
+            const scaled = new Fraction(unscaled.num * timeScale.num, unscaled.den * timeScale.den); //TODO: implement multiply
+            return scaled;
         case MusicEventType.Repeat:
-            const inner = ComputeDurationOfEvents(event.nestedEvents);
+            const inner = ComputeDurationOfEventsImpl(event.nestedEvents, timeScale);
             return inner.Scale(2);
+        case MusicEventType.Tuplet:
+            return ComputeDurationOfEventsImpl([{ type: MusicEventType.NotesOrRests, notesOrRests: event.notesOrRests }], new Fraction(event.ratioDenominator, event.ratioNumerator));
     }
 
     return new Fraction(0, 1);
 }
 
+export function ComputeDurationOfEvent(event: MusicEvent)
+{
+    return ComputeDurationOfEventImpl(event, new Fraction(1, 1));
+}
+
+export function ComputeDurationOfEventsImpl(events: MusicEvent[], timeScale: Fraction)
+{
+    return events.Values().Map(x => ComputeDurationOfEventImpl(x, timeScale)).Accumulate( (a, b) => a.Add(b) );
+}
+
 export function ComputeDurationOfEvents(events: MusicEvent[])
 {
-    return events.Values().Map(ComputeDurationOfEvent).Accumulate( (a, b) => a.Add(b) );
+    return ComputeDurationOfEventsImpl(events, new Fraction(1, 1));
 }
 
 export function DurationToLilyPond(duration: Fraction)

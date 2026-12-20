@@ -12,7 +12,17 @@
             "type": "string"
         },
         "definition": {
-            "$ref": "./rhythm/rhythm.json"
+            "oneOf": [
+                {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./rhythm/note.json"
+                    }
+                },
+                {
+                    "$ref": "./rhythm/seperation.json"
+                }
+            ]
         },
         "name": {
             "type": "string"

@@ -15,15 +15,15 @@
 #  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 layout:
-  globalStaffSize: 20
+  globalStaffSize: 26
 sections:
   - melodyLanguage: arabic
     name: khana1
     events:
-      - maqam: hijaz_kar #TODO: check for right maqamat
+      - maqam: hijaz_kar
         pitch: d
       - timeSignature: 4/4
-      - rhythm: fox #TODO: rhythms!
+      - rhythm: fox
       - relativePitch: d5
       - repeat:
         - notes: |
@@ -41,45 +41,92 @@ sections:
   - melodyLanguage: arabic
     name: taslim
     events:
+      - maqam: hijaz
+        pitch: d
+      - relativePitch: d4
+      - rhythm: rumba
       - repeat:
         - notes: |
-            re,16 re8 re16 fa8 fa la16 la8 la16 re8 re |
-            re,16 re8 re16 fa8 fa la16 la8 la16 don8 don |
-            re16 don si8 don16 si la8 si16 la sol8 la16 sol fa8 |
-            sol16 fa mi8 fa16 mi re8 re16 mi re don si la sol8 |
-            re'16 fa la fa re fa la fa re16 fa la fa re'8 re |
-            re,16 fa la fa re fa la fa re16 fa la fa don'8 don |
-            re16 don si8 don16 si la8 si16 la sol8 la16 sol fa8 |
-            sol8. si16 re8 si sol re' sol4 |
+            re16 re re8 fa16 fa16 fa8 la16 la la8 re4 |
+            re,16 re re8 fa16 fa16 fa8 la16 la la8 don4 |
+            re16 don si re don si la don si la sol si la sol fa la |
+            sol fa mi sol fa mi re don re mi re don si la sol8 |
+            re'16 fa la fa re fa la fa re16 fa la fa re'4 |
+            re,16 fa la fa re fa la fa re16 fa la fa don'4 |
+            re16 don si re don si la do si la sol si la sol fa8 |
+        - alternative:
+            - events:
+                - notes: sol8. si16 re8 si sol sol16 la sol fa mi re |
+            - events:
+                - notes: sol8. si16 re8 si sol re' sol4 |
 
   - melodyLanguage: arabic
     name: khana2
     events:
+      - maqam: hijaz_kar
+        pitch: d
       - relativePitch: c4
-      - repeat:
-        - notes: |
-            don8 re'16 re re8 re mi, mi'16 mi mi8 re |
-            re8. do16 si8 do re16 do re mi re8 do |
-            do, do'16 do do8 si si, si'16 si si8 la |
-            la16 si la sol fa8 sol la16 si la sol fa mi re8 |
-            re re'16 re re8 re r sol16 sol sol8 fa |
-            mi8. re16 do8 re si8. la16 sol4 |
-            sol8 mi16 mi' re, re' don, don' si, si' la, la' sol, sol' fa8 |
-            sol8. si16 re8 si sol16 si re si sol'4 |
+      - rhythm: malfuf
+      #arabic version
+      - notes: |
+          re8 re'16 re re8 re mi, mi'16 mi mi8 re |
+          re8. do16 si8 do re16 mi re do re8 do |
+          do, do'16 do do8 si si, si'16 si si8 la |
+          la16 si la sol fa8 sol la16 si la sol fa mi re8 |
+          re re'16 re re8 re r sol16 sol sol8 fa |
+          mi8. re16 do8 re si8. la16 sol4 |
+      - rhythm: fox
+      - notes: |
+          sol8 mi16 mi' re, re' don, don' si, si' la, la' sol, sol' fa8 |
+          sol8. si16 re8 si sol re sol4 |
+      #turkish version
+      - rhythm: malfuf
+      - notes: |
+          r8 re' do re mi4. re8 |
+          re16 mi re do si la si do re mi re do si la sol8 |
+          <don, mi sol do> <do mi sol do>4 r8 <re si'> <re si'>4 r8 |
+          la'16 si la sol fa sol la si don si la sol fa mi re8 |
+          r8 re' do re sol4. fa8 |
+          mi8. re16 do8 mi re16 mi re do si la sol8 |
+      - rhythm: fox
+      - notes: |
+          r mi' re do si la sol fa |
+          sol16 la si do re8 si sol16 fa sol si la sol fa mi |
 
   - melodyLanguage: arabic
     name: khana3
     events:
+      - maqam: hijaz
+        pitch: d
       - relativePitch: d4
+      - rhythm: malfuf
       - repeat:
         - notes: |
-            re8 la'16 sol fa8 sol la la16 la la8 sin |
+            re8 la'16 sol fa8 sol la la16 la la8 sinb |
             don8. mi16 re8 do si16:? don sib la sol4 |
-            re'8 mi16 mi mi8 fa mi8. re16 do8 re |
+            re'8 mi16 mi mi8 fa mi8. re16 dod8 re |
             si8. la16 sol8 la fa16 sol la fa sol mi re8 |
-            re8 la'16 sol fa8 sol la la16 la la8 sin |
+            re8 la'16 sol fa8 sol la la16 la la8 sinb |
             don8. mi16 re mi do re si:? do la si sol4 |
-            sol8 <mi mi'> <re, re'> <don, don'> <si, si'> <la, la'> <sol, sol'> fa8 |
+        - rhythm: fox
+        - notes: |
+            sol8 <mi mi'> <re re'> <don don'> <si si'> <la la'> <sol sol'> fa'8 |
             sol8. si16 re8 si sol16 si re si sol'4 |
 
-sectionsSequence: [khana1, taslim, khana2, taslim, khana3, taslim]
+  - melodyLanguage: arabic
+    name: khana4
+    events:
+      - maqam: rast
+        pitch: c
+      - relativePitch: f5
+      - rhythm: malfuf
+      - repeat:
+        - notes: |
+            fa8. minb16 re8 fa minb8. re16 don4 |
+            re8. minb16 fa8 sol fa8. minb16 minb:reverseturn fa minb16 re |
+        - rhythm: fox
+        - notes: |
+            re4 mib sib,8. la16 sol8 fad |
+            sol8. sib16 re8 si sol re sol4 |
+
+sectionsSequence: [khana1, taslim, khana2, taslim, khana3, taslim, khana4, taslim]
